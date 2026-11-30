@@ -52,7 +52,8 @@ export function accountMenu({ nombre, fotoUrl, onLogout, loadProfile, enPerfil =
     }
     const photo = document.createElement('img')
     photo.alt = ''
-    photo.className = 'h-full w-full rounded-full object-cover'
+    // Tamaño fijo: con h-full la rejilla toma la altura natural de la foto y una foto vertical se sale del círculo.
+    photo.className = 'h-11 w-11 rounded-full object-cover'
     photo.referrerPolicy = 'no-referrer'
     photo.addEventListener('error', () => toggle.replaceChildren(respaldo), { once: true })
     photo.src = fotoUrl
@@ -119,8 +120,9 @@ export function accountMenu({ nombre, fotoUrl, onLogout, loadProfile, enPerfil =
     setOpen(false)
     toggle.focus()
   })
-  document.addEventListener('click', function closeOutside(event) {
-    if (!root.isConnected) document.removeEventListener('click', closeOutside)
+  // pointerdown y no click: en iOS, tocar una zona que no es clicable no manda click a document.
+  document.addEventListener('pointerdown', function closeOutside(event) {
+    if (!root.isConnected) document.removeEventListener('pointerdown', closeOutside)
     else if (!root.contains(event.target)) setOpen(false)
   })
 

@@ -41,6 +41,7 @@ describe('accountMenu', () => {
     const menu = mount({ loadProfile: async () => ({ nickname: 'Ana', foto_url: 'https://example.com/foto.jpg' }) })
     expect(toggle(menu).textContent).toBe('')
     await vi.waitFor(() => expect(toggle(menu).querySelector('img')).not.toBeNull())
+    expect(toggle(menu).querySelector('img').className).toContain('h-11 w-11')
     toggle(menu).querySelector('img').dispatchEvent(new Event('error'))
     expect(toggle(menu).textContent).toBe('A')
     expect(panel(menu).textContent).toContain('Ana')
@@ -119,22 +120,35 @@ describe('accountMenu', () => {
     expect(panel(menu).hidden).toBe(false)
   })
 
-  it('cierra el menú al pulsar fuera', () => {
+  it('cierra el menú al tocar fuera aunque no llegue un clic', () => {
     const menu = mount({ nombre: 'Alejandro' })
     toggle(menu).click()
 
-    document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
 
     expect(panel(menu).hidden).toBe(true)
   })
 
-  it('deja de escuchar clics cuando el menú ya no está en la página', () => {
+  it('no se cierra al tocar dentro del menú', () => {
+    const menu = mount({ nombre: 'Alejandro' })
+    toggle(menu).click()
+
+    panel(menu).dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    toggle(menu).dispatchEvent(new Event('pointerdown', { bubbles: true }))
+
+    expect(panel(menu).hidden).toBe(false)
+  })
+
+  it('deja de escuchar toques cuando el menú ya no está en la página', () => {
     const menu = mount({ nombre: 'Alejandro' })
     toggle(menu).click()
     menu.remove()
+    const quitar = vi.spyOn(document, 'removeEventListener')
 
-    document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
     expect(panel(menu).hidden).toBe(false)
+    expect(quitar).toHaveBeenCalledWith('pointerdown', expect.any(Function))
+    quitar.mockRestore()
   })
 
   it('desactiva cerrar sesión si no hay acción', () => {
