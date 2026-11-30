@@ -4,8 +4,7 @@ import { clearFieldError, labeledField, passwordField, setFieldError } from '../
 import { icon } from '../components/icons.js'
 import { selectorHora } from '../components/selectorHora.js'
 import { loadProfileInto, profileAvatar, profileCard, profileError, profileLink, profileShell, PROFILE_BUTTON, PROFILE_SOFT_BUTTON } from '../components/perfil.js'
-
-const MAX_PHOTO_BYTES = 5 * 1024 * 1024
+import { prepararFoto } from './pruebaDia.js'
 
 function field(label, name, type = 'text', autocomplete = '') {
   return (type === 'password' ? passwordField : labeledField)({ label, id: `perfil-${name}`, name, type, autocomplete, placeholder: '' })
@@ -116,12 +115,15 @@ function photoEditor(profile, api, onSaved) {
     input.tabIndex = -1
     input.setAttribute('aria-label', capture ? 'Foto desde la cámara' : 'Foto de la galería')
     if (capture) input.setAttribute('capture', 'user')
-    input.addEventListener('change', () => {
-      const file = input.files?.[0]
+    input.addEventListener('change', async () => {
+      const picked = input.files?.[0]
       input.value = ''
-      if (!file) return
+      if (!picked) return
       alert.textContent = ''
-      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || !file.size || file.size > MAX_PHOTO_BYTES) {
+      status.textContent = 'Preparando la foto…'
+      const file = await prepararFoto(picked)
+      if (!file) {
+        status.textContent = ''
         alert.textContent = 'Elige una imagen JPEG, PNG o WebP de hasta 5 MB.'
         return
       }
@@ -148,7 +150,7 @@ function photoEditor(profile, api, onSaved) {
   }
   const result = element('div', 'mt-5 flex flex-col gap-4',
     element('div', 'flex flex-wrap items-center gap-5', portrait, element('div', 'flex flex-col gap-2', picker(true), picker(false))),
-    element('p', 'text-sm font-semibold text-ink-muted', 'JPEG, PNG o WebP. Máximo 5 MB.'), status, alert,
+    element('p', 'text-sm font-semibold text-ink-muted', 'JPEG, PNG o WebP. Las fotos grandes se reducen antes de subirlas.'), status, alert,
     element('div', 'flex flex-wrap gap-2', save, discard))
   return result
 }
