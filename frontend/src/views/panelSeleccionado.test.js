@@ -237,6 +237,31 @@ describe('panel del escuadrón: carga de datos y estados', () => {
     expect(view.textContent).toContain('El día ya ha cerrado')
   })
 
+  it('con la racha a cero y los datos del salvavidas, la tarjeta de racha enlaza a «Racha apagada»', async () => {
+    api.getSquad.mockResolvedValue({
+      ...squad, racha: 0, salvavidas_disponible: false, salvavidas_racha_recuperable: null, salvavidas_usado_este_mes: true,
+    })
+    const view = mount()
+    await loaded(view)
+
+    const enlace = [...view.querySelectorAll('section a')].find((link) => link.textContent === 'Racha apagada')
+    expect(enlace.getAttribute('href')).toBe('/escuadrones/racha?id=7')
+    expect(enlace.hasAttribute('data-link')).toBe(true)
+    expect(enlace.closest('section').textContent).toContain('0días seguidos')
+  })
+
+  it.each([
+    ['con racha activa', { racha: 3, salvavidas_disponible: false, salvavidas_racha_recuperable: null, salvavidas_usado_este_mes: false }],
+    ['si el servidor no envía los datos del salvavidas', { racha: 0 }],
+  ])('%s no enlaza a «Racha apagada»', async (_caso, datos) => {
+    api.getSquad.mockResolvedValue({ ...squad, ...datos })
+    const view = mount()
+    await loaded(view)
+
+    expect(view.querySelector('a[href^="/escuadrones/racha"]')).toBeNull()
+    expect(view.textContent).not.toContain('Racha apagada')
+  })
+
   it('sin hábito propio invita a elegirlo y lleva a la pantalla del hábito', async () => {
     api.getDailyHabit.mockResolvedValue(null)
     const view = mount()
