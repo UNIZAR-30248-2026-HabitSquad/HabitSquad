@@ -1,6 +1,7 @@
 import { ApiError, getProfile } from '../api.js'
 import { crearAvisos } from '../avisos.js'
 import { accountMenu } from '../components/accountMenu.js'
+import { MENSAJE_PREDETERMINADO, muestraAviso } from '../components/alertas/muestraAviso.js'
 import { appLayout } from '../components/appLayout.js'
 import { card, cardLabel, pillButtonClass } from '../components/card.js'
 import { button, element } from '../components/dom.js'
@@ -56,29 +57,6 @@ function mensajeError(error, accion) {
   return `No se han podido ${accion} los avisos. Comprueba la conexión e inténtalo de nuevo.`
 }
 
-// Muestra de cómo llega el aviso: el mismo texto que envía el servidor.
-function muestraAviso() {
-  const logo = element('img', 'h-9 w-9 shrink-0 rounded-[0.625rem]')
-  logo.src = '/icons/icon-192.png'
-  logo.alt = ''
-  return element(
-    'figure',
-    'rounded-[1.25rem] bg-[#f3f1f8] p-3 lg:w-72 lg:shrink-0',
-    element('figcaption', 'mb-2 text-[0.8125rem] font-extrabold text-ink-muted', 'Así te llegará'),
-    element(
-      'div',
-      'flex gap-3 rounded-2xl bg-white p-3 shadow-[0_1px_2px_rgb(0_0_0/0.06),0_8px_20px_-12px_rgb(60_30_140/0.3)]',
-      logo,
-      element(
-        'div',
-        'min-w-0 flex-1',
-        element('p', 'flex justify-between gap-2 text-[0.8125rem] font-bold text-ink-muted', 'HabitSquad', element('span', '', 'ahora')),
-        element('p', 'font-extrabold', 'Todavía no has subido la prueba de hoy.'),
-      ),
-    ),
-  )
-}
-
 export function alertasScreen({
   onLogout,
   api = { getProfile },
@@ -86,6 +64,7 @@ export function alertasScreen({
   almacen = window.localStorage,
 } = {}) {
   const perfil = api.getProfile()
+  const muestra = muestraAviso({ mensaje: 'Cargando tu mensaje…', className: 'lg:w-72 lg:shrink-0' })
 
   const titulo = element('h2', 'text-[1.25rem] leading-tight font-black focus:outline-none lg:text-[1.5rem]')
   titulo.tabIndex = -1
@@ -107,7 +86,7 @@ export function alertasScreen({
       confirmacion,
       error,
     ),
-    muestraAviso(),
+    muestra.root,
   )
 
   const hora = element('p', 'mt-1 text-[2.5rem] leading-none font-black tabular-nums', '—')
@@ -117,7 +96,13 @@ export function alertasScreen({
   cambiarHora.dataset.link = ''
   const tuAviso = card('flex flex-col', cardLabel('Tu aviso', { icon: 'clock' }), hora, notaHora, cambiarHora)
 
-  const body = element('div', 'mt-4 grid gap-3 px-4 lg:mt-6 lg:grid-cols-4 lg:gap-4 lg:px-0', permiso, tuAviso)
+  const mensaje = element('p', 'mt-3 whitespace-pre-wrap font-bold [overflow-wrap:anywhere]', 'Cargando tu mensaje…')
+  const personalizar = element('a', `${pillButtonClass} mt-4 self-start`, icon('pencil', 'h-4 w-4 shrink-0'), 'Personalizar texto')
+  personalizar.href = '/alertas/personalizar'
+  personalizar.dataset.link = ''
+  const tuMensaje = card('min-w-0 lg:col-span-4', cardLabel('Texto de tus alertas', { icon: 'bell' }), mensaje,
+    element('p', 'mt-2 text-sm font-semibold text-ink-muted', 'Elige las palabras que te animen a subir la prueba. Solo cambia tus avisos.'), personalizar)
+  const body = element('div', 'mt-4 grid gap-3 px-4 lg:mt-6 lg:grid-cols-4 lg:gap-4 lg:px-0', permiso, tuAviso, tuMensaje)
   const cuenta = accountMenu({ loadProfile: () => perfil, onLogout })
   const volver = element('a', 'glass grid h-11 w-11 shrink-0 place-items-center rounded-full text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent', icon('back'))
   volver.href = '/escuadrones'
@@ -127,8 +112,16 @@ export function alertasScreen({
     leading: volver, showSidebar: false, detail: true })
 
   perfil.then(
-    (datos) => { hora.textContent = datos.hora_aviso },
-    () => { notaHora.textContent = 'No se ha podido cargar tu hora. Vuelve a entrar en un rato.' },
+    (datos) => {
+      hora.textContent = datos.hora_aviso
+      mensaje.textContent = datos.mensaje_aviso || MENSAJE_PREDETERMINADO
+      muestra.actualizar(datos.mensaje_aviso)
+    },
+    () => {
+      notaHora.textContent = 'No se ha podido cargar tu hora. Vuelve a entrar en un rato.'
+      mensaje.textContent = 'No se ha podido cargar tu mensaje. Entra en «Personalizar texto» para reintentarlo.'
+      muestra.actualizar('No se ha podido cargar tu mensaje.')
+    },
   )
 
   let ocupado = false

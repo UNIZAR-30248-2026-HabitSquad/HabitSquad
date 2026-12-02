@@ -164,6 +164,18 @@ backend en `http://127.0.0.1:8000`, así que hay que tener `python manage.py
 runserver` en marcha para iniciar sesión. En producción Caddy sirve frontend y
 API en el mismo dominio.
 
+## Personalización de alertas
+
+Desde `/alertas`, «Personalizar texto» abre `/alertas/personalizar`, una ruta
+privada con edición y vista previa del mensaje. Carga `mensaje_aviso` mediante
+`GET /api/perfil/` y, al guardar, envía únicamente ese campo mediante `PATCH`.
+Admite hasta 150 caracteres Unicode tras recortar los espacios exteriores.
+«Usar texto predeterminado» vacía el borrador; el cambio se aplica al guardar
+con `mensaje_aviso: null`. Los errores conservan el borrador y permiten reintentar.
+
+Las pruebas de la pantalla están en `src/views/personalizarAlertas.test.js`;
+incluyen validación, restauración, errores y el contrato HTTP autenticado.
+
 ## Panel en directo
 
 El panel del escuadrón se conecta por WebSocket a `/ws/escuadrones/{id}/`

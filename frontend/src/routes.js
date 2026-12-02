@@ -16,6 +16,7 @@ import { hasSession } from './session.js'
 import { accountMenu } from './components/accountMenu.js'
 import { loginScreen, registroScreen } from './views/acceso.js'
 import { alertasScreen } from './views/alertas.js'
+import { personalizarAlertasScreen } from './views/personalizarAlertas.js'
 import { crearEscuadronScreen } from './views/crearEscuadron.js'
 import { configuracionEscuadronScreen } from './views/configuracionEscuadron.js'
 import { buscarEscuadronesScreen } from './views/buscarEscuadrones.js'
@@ -171,6 +172,12 @@ export const routes = [
     title: 'Alertas',
     private: true,
     view: ({ navigate } = {}) => alertasScreen({ onLogout: async () => { await logout(); navigate?.('/login') } }),
+  },
+  {
+    path: '/alertas/personalizar',
+    title: 'Texto de las alertas',
+    private: true,
+    view: ({ navigate } = {}) => personalizarAlertasScreen({ onLogout: async () => { await logout(); navigate?.('/login') } }),
   },
   {
     path: '/perfil/confirmar-email',
