@@ -69,6 +69,22 @@ describe('alertasScreen', () => {
     expect(muestra.textContent).toContain('Todavía no has subido la prueba de hoy.')
   })
 
+  it('muestra el texto personal guardado y permite abrir la personalización', async () => {
+    const { screen } = await montar({ perfil: { nickname: 'Ana', hora_aviso: '21:30', mensaje_aviso: '¡Tu racha te espera!' } })
+    expect(screen.querySelector('figure').textContent).toContain('¡Tu racha te espera!')
+    expect(screen.querySelector('figure').textContent).not.toContain('Todavía no has subido la prueba de hoy.')
+    const enlace = screen.querySelector('a[href="/alertas/personalizar"][data-link]')
+    expect(enlace.textContent).toBe('Personalizar texto')
+    expect(enlace.closest('section').textContent).toContain('¡Tu racha te espera!')
+  })
+
+  it('si falla la carga del perfil no presenta el texto predeterminado como guardado', async () => {
+    const { screen } = await montar({ perfil: new TypeError('Failed to fetch') })
+    expect(screen.querySelector('figure').textContent).toContain('No se ha podido cargar tu mensaje.')
+    expect(screen.querySelector('figure').textContent).not.toContain('Todavía no has subido la prueba de hoy.')
+    expect(screen.querySelector('a[href="/alertas/personalizar"]')).not.toBeNull()
+  })
+
   it('enseña la hora de aviso del perfil y enlaza a cambiarla', async () => {
     const { screen, getProfile } = await montar()
     const enlace = [...screen.querySelectorAll('a[data-link]')].find((item) => item.textContent === 'Cambiar hora')

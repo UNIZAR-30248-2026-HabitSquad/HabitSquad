@@ -30,7 +30,7 @@ describe('contrato de perfil', () => {
     expect(fetch.mock.calls[0][0]).toBe('/api/perfil/')
     expect(fetch.mock.calls[0][1].headers.get('Authorization')).toBe('Bearer access')
   })
-  it.each([{ nickname: 'Nuevo' }, { hora_aviso: '21:30' }])('actualiza solo los campos enviados %j', async (changes) => {
+  it.each([{ nickname: 'Nuevo' }, { hora_aviso: '21:30' }, { mensaje_aviso: '¡Sube tu prueba!' }, { mensaje_aviso: null }])('actualiza solo los campos enviados %j', async (changes) => {
     await updateProfile(changes)
     const [path, options] = fetch.mock.calls[0]
     expect(path).toBe('/api/perfil/')
