@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api.js'
+import { MENSAJE_PREDETERMINADO } from '../components/alertas/muestraAviso.js'
 import { guard, routes } from '../routes.js'
 import { perfilScreen } from './perfil.js'
 import { editarPerfilScreen } from './editarPerfil.js'
@@ -22,8 +23,8 @@ beforeEach(() => {
 })
 afterEach(() => { document.body.replaceChildren(); localStorage.clear(); vi.restoreAllMocks() })
 
-async function edit() {
-  const root = editarPerfilScreen({ api })
+async function edit(options) {
+  const root = editarPerfilScreen({ api, ...options })
   document.body.replaceChildren(root)
   await vi.waitFor(() => expect(root.querySelector('[name="nickname"]')).not.toBeNull())
   return root
@@ -128,6 +129,55 @@ describe('edición de perfil', () => {
     await vi.waitFor(() => expect(root.textContent).toContain('Hora del aviso guardada.'))
     expect(api.updateProfile).toHaveBeenCalledWith({ hora_aviso: '21:00' })
     expect(root.textContent).toContain('Hora guardada: 21:00.')
+  })
+  it('activa y desactiva avisos desde Recordatorio sin guardar los cambios de hora', async () => {
+    const avisos = {
+      consultar: vi.fn().mockResolvedValue('desactivado'),
+      activar: vi.fn().mockResolvedValue('activado'),
+      desactivar: vi.fn().mockResolvedValue('desactivado'),
+    }
+    const root = await edit({ avisos })
+    const recordatorio = root.querySelector('#recordatorio')
+    const boton = (texto) => [...recordatorio.querySelectorAll('button')].find((control) => control.textContent === texto)
+    boton('21:00').click()
+    boton('Activar avisos').click()
+    await vi.waitFor(() => expect(boton('Desactivar avisos')).toBeDefined())
+    expect(avisos.activar).toHaveBeenCalledOnce()
+
+    boton('Desactivar avisos').click()
+    await vi.waitFor(() => expect(boton('Activar avisos')).toBeDefined())
+    expect(avisos.desactivar).toHaveBeenCalledOnce()
+    expect(api.updateProfile).not.toHaveBeenCalled()
+    expect(recordatorio.textContent).toContain('Sin guardar: sigue a las 20:00.')
+
+    submit(root, 'hora_aviso')
+    await vi.waitFor(() => expect(recordatorio.textContent).toContain('Hora guardada: 21:00.'))
+    expect(api.updateProfile).toHaveBeenCalledExactlyOnceWith({ hora_aviso: '21:00' })
+  })
+
+  it('personaliza el texto del aviso y restaura el predeterminado desde Recordatorio', async () => {
+    api.getProfile.mockResolvedValue({ ...profile, mensaje_aviso: 'Mensaje anterior' })
+    const root = await edit()
+    const recordatorio = root.querySelector('#recordatorio')
+    const vistaPrevia = recordatorio.querySelector('figure')
+    expect(vistaPrevia.textContent).toContain('Mensaje anterior')
+    expect(api.getProfile).toHaveBeenCalledOnce()
+
+    fill(recordatorio, 'hora_aviso', '21:00')
+    fill(recordatorio, 'mensaje_aviso', '  Hoy sumas un día más.  ')
+    expect(vistaPrevia.textContent).toContain('Hoy sumas un día más.')
+    expect(api.updateProfile).not.toHaveBeenCalled()
+    submit(recordatorio, 'mensaje_aviso')
+    await vi.waitFor(() => expect(recordatorio.textContent).toContain('Mensaje de aviso actualizado.'))
+    expect(api.updateProfile).toHaveBeenCalledExactlyOnceWith({ mensaje_aviso: 'Hoy sumas un día más.' })
+    expect(recordatorio.textContent).toContain('Sin guardar: sigue a las 20:00.')
+
+    const restaurar = [...recordatorio.querySelectorAll('button')].find((control) => control.textContent === 'Usar texto predeterminado')
+    restaurar.click()
+    expect(vistaPrevia.textContent).toContain(MENSAJE_PREDETERMINADO)
+    submit(recordatorio, 'mensaje_aviso')
+    await vi.waitFor(() => expect(recordatorio.textContent).toContain('Mensaje predeterminado restaurado.'))
+    expect(api.updateProfile).toHaveBeenLastCalledWith({ mensaje_aviso: null })
   })
   it('no cambia el email de login hasta que se confirme', async () => {
     const root = await edit()
