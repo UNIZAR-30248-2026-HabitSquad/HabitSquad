@@ -1,5 +1,6 @@
 import { changeProfilePassword, getProfile, requestProfileEmail, updateProfile, uploadProfilePhoto } from '../api.js'
 import { controlesAvisos } from '../components/alertas/controlesAvisos.js'
+import { editorMensajeAviso } from '../components/alertas/editorMensajeAviso.js'
 import { button, element } from '../components/dom.js'
 import { clearFieldError, labeledField, passwordField, setFieldError } from '../components/forms.js'
 import { icon } from '../components/icons.js'
@@ -234,9 +235,16 @@ export function editarPerfilScreen({ onLogout, avisos, api = { getProfile, updat
     time.wrapper.after(element('div', 'grid grid-cols-4 gap-2', ...shortcuts))
     const saveTime = reminderForm.querySelector('button[type="submit"]')
     reminderForm.append(element('div', 'flex flex-wrap items-center justify-between gap-3', unsaved, saveTime))
+    const mensaje = editorMensajeAviso({
+      mensajeInicial: profile.mensaje_aviso,
+      actualizarPerfil: (cambios) => api.updateProfile(cambios),
+    })
     const reminder = profileCard('Recordatorio', 'Elige la hora del aviso si falta tu prueba diaria.',
       reminderForm,
-      element('div', 'mt-5 border-t border-hairline pt-5', controlesAvisos({ avisos, encabezado: 'h3' })))
+      element('div', 'mt-5 border-t border-hairline pt-5', controlesAvisos({ avisos, encabezado: 'h3' })),
+      element('div', 'mt-5 border-t border-hairline pt-5',
+        element('h3', 'text-xl font-black', 'Personaliza tu aviso'),
+        mensaje.root, element('div', 'mt-5', mensaje.vistaPrevia)))
     reminder.id = 'recordatorio'
 
     const email = field('Correo nuevo', 'email', 'email', 'email')

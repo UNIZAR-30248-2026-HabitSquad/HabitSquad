@@ -167,8 +167,9 @@ API en el mismo dominio.
 ## Personalización de alertas
 
 Desde `/alertas`, «Personalizar texto» abre `/alertas/personalizar`, una ruta
-privada con edición y vista previa del mensaje. Carga `mensaje_aviso` mediante
-`GET /api/perfil/` y, al guardar, envía únicamente ese campo mediante `PATCH`.
+privada con edición y vista previa del mensaje. El mismo editor está en
+«Editar perfil → Recordatorio». Ambas pantallas cargan `mensaje_aviso` mediante
+`GET /api/perfil/` y, al guardar el texto, envían únicamente ese campo mediante `PATCH`.
 Admite hasta 150 caracteres Unicode tras recortar los espacios exteriores.
 «Usar texto predeterminado» vacía el borrador; el cambio se aplica al guardar
 con `mensaje_aviso: null`. Los errores conservan el borrador y permiten reintentar.

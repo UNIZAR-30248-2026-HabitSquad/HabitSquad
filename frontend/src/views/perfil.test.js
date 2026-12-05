@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api.js'
+import { MENSAJE_PREDETERMINADO } from '../components/alertas/muestraAviso.js'
 import { guard, routes } from '../routes.js'
 import { perfilScreen } from './perfil.js'
 import { editarPerfilScreen } from './editarPerfil.js'
@@ -152,6 +153,31 @@ describe('edición de perfil', () => {
     submit(root, 'hora_aviso')
     await vi.waitFor(() => expect(recordatorio.textContent).toContain('Hora guardada: 21:00.'))
     expect(api.updateProfile).toHaveBeenCalledExactlyOnceWith({ hora_aviso: '21:00' })
+  })
+
+  it('personaliza el texto del aviso y restaura el predeterminado desde Recordatorio', async () => {
+    api.getProfile.mockResolvedValue({ ...profile, mensaje_aviso: 'Mensaje anterior' })
+    const root = await edit()
+    const recordatorio = root.querySelector('#recordatorio')
+    const vistaPrevia = recordatorio.querySelector('figure')
+    expect(vistaPrevia.textContent).toContain('Mensaje anterior')
+    expect(api.getProfile).toHaveBeenCalledOnce()
+
+    fill(recordatorio, 'hora_aviso', '21:00')
+    fill(recordatorio, 'mensaje_aviso', '  Hoy sumas un día más.  ')
+    expect(vistaPrevia.textContent).toContain('Hoy sumas un día más.')
+    expect(api.updateProfile).not.toHaveBeenCalled()
+    submit(recordatorio, 'mensaje_aviso')
+    await vi.waitFor(() => expect(recordatorio.textContent).toContain('Mensaje de aviso actualizado.'))
+    expect(api.updateProfile).toHaveBeenCalledExactlyOnceWith({ mensaje_aviso: 'Hoy sumas un día más.' })
+    expect(recordatorio.textContent).toContain('Sin guardar: sigue a las 20:00.')
+
+    const restaurar = [...recordatorio.querySelectorAll('button')].find((control) => control.textContent === 'Usar texto predeterminado')
+    restaurar.click()
+    expect(vistaPrevia.textContent).toContain(MENSAJE_PREDETERMINADO)
+    submit(recordatorio, 'mensaje_aviso')
+    await vi.waitFor(() => expect(recordatorio.textContent).toContain('Mensaje predeterminado restaurado.'))
+    expect(api.updateProfile).toHaveBeenLastCalledWith({ mensaje_aviso: null })
   })
   it('no cambia el email de login hasta que se confirme', async () => {
     const root = await edit()
