@@ -25,7 +25,7 @@ export function accountMenu({ nombre, fotoUrl, onLogout, loadProfile, enPerfil =
   const toggle = document.createElement('button')
   toggle.type = 'button'
   toggle.className = [
-    'grid h-11 w-11 cursor-pointer place-items-center rounded-full bg-accent font-black text-white',
+    'grid h-11 w-11 cursor-pointer grid-cols-1 grid-rows-1 place-items-center rounded-full bg-accent font-black text-white',
     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
     enPerfil ? 'ring-2 ring-accent ring-offset-2 ring-offset-white' : '',
   ].join(' ').trim()
