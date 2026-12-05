@@ -22,8 +22,8 @@ beforeEach(() => {
 })
 afterEach(() => { document.body.replaceChildren(); localStorage.clear(); vi.restoreAllMocks() })
 
-async function edit() {
-  const root = editarPerfilScreen({ api })
+async function edit(options) {
+  const root = editarPerfilScreen({ api, ...options })
   document.body.replaceChildren(root)
   await vi.waitFor(() => expect(root.querySelector('[name="nickname"]')).not.toBeNull())
   return root
@@ -128,6 +128,30 @@ describe('edición de perfil', () => {
     await vi.waitFor(() => expect(root.textContent).toContain('Hora del aviso guardada.'))
     expect(api.updateProfile).toHaveBeenCalledWith({ hora_aviso: '21:00' })
     expect(root.textContent).toContain('Hora guardada: 21:00.')
+  })
+  it('activa y desactiva avisos desde Recordatorio sin guardar los cambios de hora', async () => {
+    const avisos = {
+      consultar: vi.fn().mockResolvedValue('desactivado'),
+      activar: vi.fn().mockResolvedValue('activado'),
+      desactivar: vi.fn().mockResolvedValue('desactivado'),
+    }
+    const root = await edit({ avisos })
+    const recordatorio = root.querySelector('#recordatorio')
+    const boton = (texto) => [...recordatorio.querySelectorAll('button')].find((control) => control.textContent === texto)
+    boton('21:00').click()
+    boton('Activar avisos').click()
+    await vi.waitFor(() => expect(boton('Desactivar avisos')).toBeDefined())
+    expect(avisos.activar).toHaveBeenCalledOnce()
+
+    boton('Desactivar avisos').click()
+    await vi.waitFor(() => expect(boton('Activar avisos')).toBeDefined())
+    expect(avisos.desactivar).toHaveBeenCalledOnce()
+    expect(api.updateProfile).not.toHaveBeenCalled()
+    expect(recordatorio.textContent).toContain('Sin guardar: sigue a las 20:00.')
+
+    submit(root, 'hora_aviso')
+    await vi.waitFor(() => expect(recordatorio.textContent).toContain('Hora guardada: 21:00.'))
+    expect(api.updateProfile).toHaveBeenCalledExactlyOnceWith({ hora_aviso: '21:00' })
   })
   it('no cambia el email de login hasta que se confirme', async () => {
     const root = await edit()

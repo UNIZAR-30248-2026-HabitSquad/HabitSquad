@@ -1,4 +1,5 @@
 import { changeProfilePassword, getProfile, requestProfileEmail, updateProfile, uploadProfilePhoto } from '../api.js'
+import { controlesAvisos } from '../components/alertas/controlesAvisos.js'
 import { button, element } from '../components/dom.js'
 import { clearFieldError, labeledField, passwordField, setFieldError } from '../components/forms.js'
 import { icon } from '../components/icons.js'
@@ -169,7 +170,7 @@ function editarCargando() {
   )
 }
 
-export function editarPerfilScreen({ onLogout, api = { getProfile, updateProfile, uploadProfilePhoto, requestProfileEmail, changeProfilePassword } } = {}) {
+export function editarPerfilScreen({ onLogout, avisos, api = { getProfile, updateProfile, uploadProfilePhoto, requestProfileEmail, changeProfilePassword } } = {}) {
   const shell = profileShell('Editar perfil', onLogout)
   shell.content.querySelector('h1').before(profileLink('/perfil', [icon('back'), 'Volver al perfil'], 'mb-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-white/60 px-4 font-bold text-accent focus-visible:outline-2 focus-visible:outline-accent'))
   loadProfileInto(shell, api.getProfile, (profile) => {
@@ -234,7 +235,8 @@ export function editarPerfilScreen({ onLogout, api = { getProfile, updateProfile
     const saveTime = reminderForm.querySelector('button[type="submit"]')
     reminderForm.append(element('div', 'flex flex-wrap items-center justify-between gap-3', unsaved, saveTime))
     const reminder = profileCard('Recordatorio', 'Elige la hora del aviso si falta tu prueba diaria.',
-      reminderForm)
+      reminderForm,
+      element('div', 'mt-5 border-t border-hairline pt-5', controlesAvisos({ avisos, encabezado: 'h3' })))
     reminder.id = 'recordatorio'
 
     const email = field('Correo nuevo', 'email', 'email', 'email')
