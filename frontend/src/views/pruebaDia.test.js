@@ -129,7 +129,7 @@ describe('pantalla «Tu prueba de hoy»', () => {
   }
   const status = (view) => view.querySelector('[role="status"]')
   const alert = (view) => view.querySelector('[role="alert"]')
-  const camera = (view) => view.querySelector('input[aria-label="Hacer la foto con la cámara"]')
+  const camera = (view) => view.querySelector('input[capture="environment"]')
   const gallery = (view) => view.querySelector('input[aria-label="Elegir una foto de la galería"]')
   const preview = (view) => view.querySelector('img[alt="Foto de prueba de hoy"]')
   const button = (view, text) => [...view.querySelectorAll('button')].find((item) => item.textContent.includes(text))
@@ -158,6 +158,9 @@ describe('pantalla «Tu prueba de hoy»', () => {
     const view = mount()
     expect(camera(view).type).toBe('file')
     expect(camera(view).getAttribute('capture')).toBe('environment')
+    const cameraButton = camera(view).labels[0]
+    expect(cameraButton.textContent).toBe('Hacer foto')
+    expect(cameraButton.querySelector('svg')).not.toBeNull()
     expect(gallery(view).hasAttribute('capture')).toBe(false)
     for (const input of [camera(view), gallery(view)]) {
       expect(input.accept).toBe('image/jpeg,image/png,image/webp')
@@ -237,8 +240,8 @@ describe('pantalla «Tu prueba de hoy»', () => {
     expect(preview(view).getAttribute('src')).toBe('blob:vista-previa')
     expect(view.textContent).toContain('Cambiar foto')
     expect(view.textContent).not.toContain('Elegir de la galería')
-    const empty = [...view.querySelectorAll('h2')].find((item) => item.textContent === 'Haz la foto ahora')
-    expect(empty.parentElement.hidden).toBe(true)
+    const photoHint = [...view.querySelectorAll('p')].find((item) => item.textContent === 'Que se vea bien lo que has hecho hoy.')
+    expect(photoHint.hidden).toBe(true)
     expect(camera(view).closest('label').hidden).toBe(true)
     expect(camera(view).value).toBe('')
     expect(send(view).disabled).toBe(false)

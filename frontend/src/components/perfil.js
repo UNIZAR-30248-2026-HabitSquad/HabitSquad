@@ -24,7 +24,7 @@ export function profileCard(title, description, ...children) {
 }
 
 export function profileAvatar(profile, className = 'h-24 w-24') {
-  const fallback = element('span', `grid ${className} shrink-0 place-items-center overflow-hidden rounded-full bg-accent-soft text-3xl font-black text-accent ring-4 ring-white`, iniciales(profile.nickname))
+  const fallback = element('span', `grid ${className} shrink-0 grid-cols-1 grid-rows-1 place-items-center overflow-hidden rounded-full bg-accent-soft text-3xl font-black text-accent ring-4 ring-white`, iniciales(profile.nickname))
   if (profile.foto_url) {
     const image = element('img', 'h-full w-full object-cover')
     image.src = profile.foto_url
