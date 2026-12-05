@@ -47,7 +47,14 @@ verificar el correo, `/login` pide `POST /api/auth/token/` y guarda la sesión
 en `localStorage` con la clave `habitsquad.session`.
 
 A continuación la aplicación abre `/escuadrones`, «Mis escuadrones». La presentación
-está en `/`. En desarrollo, Vite reenvía `/api` y `/ws` a
+está en `/`, también con la sesión iniciada: entonces la barra enseña el botón
+«Mis escuadrones» junto al menú de la cuenta y el principio cambia «Crear cuenta»
+por «Ir a mis escuadrones». Al pulsarlos, el botón vuela hasta su sitio en la barra
+de la app (View Transitions; sin animación si el navegador no las tiene o con
+«reducir movimiento»). Al bajar por la portada, el botón de la barra se queda en
+el icono. Dentro de la app, la barra enlaza a «Mis escuadrones» y «Explorar»
+(`/escuadrones/buscar`), el logo lleva a la presentación y el menú de la cuenta
+tiene «Ver perfil» y «Cerrar sesión». En desarrollo, Vite reenvía `/api` y `/ws` a
 `http://127.0.0.1:8000`. El contrato de la API está en
 OpenAPI y el recorrido de la sesión, en `docs/AUTENTICACION_JWT.md`.
 
@@ -157,6 +164,19 @@ backend en `http://127.0.0.1:8000`, así que hay que tener `python manage.py
 runserver` en marcha para iniciar sesión. En producción Caddy sirve frontend y
 API en el mismo dominio.
 
+## Personalización de alertas
+
+Desde `/alertas`, «Personalizar texto» abre `/alertas/personalizar`, una ruta
+privada con edición y vista previa del mensaje. El mismo editor está en
+«Editar perfil → Recordatorio». Ambas pantallas cargan `mensaje_aviso` mediante
+`GET /api/perfil/` y, al guardar el texto, envían únicamente ese campo mediante `PATCH`.
+Admite hasta 150 caracteres Unicode tras recortar los espacios exteriores.
+«Usar texto predeterminado» vacía el borrador; el cambio se aplica al guardar
+con `mensaje_aviso: null`. Los errores conservan el borrador y permiten reintentar.
+
+Las pruebas de la pantalla están en `src/views/personalizarAlertas.test.js`;
+incluyen validación, restauración, errores y el contrato HTTP autenticado.
+
 ## Panel en directo
 
 El panel del escuadrón se conecta por WebSocket a `/ws/escuadrones/{id}/`
@@ -190,9 +210,10 @@ HTTPS, así que se prueba con la versión desplegada.
 
 ## Alertas
 
-La pantalla `/alertas` (sección «Alertas» del menú) activa los avisos push de
-este navegador y enseña la hora de aviso del perfil. «Cambiar hora» lleva a
-`/perfil/editar#recordatorio`, donde se guarda con `PATCH /api/perfil/`.
+«Alertas y toques» (`/alertas`) se abre desde la campana y la sección «Alertas»
+del menú del escuadrón. Desde esa pantalla y desde «Recordatorio» en el perfil
+se pueden activar o desactivar los avisos push de este navegador. «Cambiar hora»
+lleva a `/perfil/editar#recordatorio`, donde la hora se guarda con `PATCH /api/perfil/`.
 
 - `src/avisos.js` pide el permiso de notificaciones, se suscribe con la clave
   VAPID de `GET /api/alertas/vapid-public-key/` y registra o borra la
@@ -212,6 +233,36 @@ no están disponibles. El backend tiene que tener las variables `VAPID_*` (ver
 el worker de Django Q2 en marcha. En iPhone y iPad solo llegan si la app está
 añadida a la pantalla de inicio. Chrome no permite avisos push en ventanas de
 incógnito.
+
+La sección de toques consulta los escuadrones y sus miembros reales, permite
+elegir a un compañero con hábito pendiente y seleccionar entre tres mensajes predefinidos,
+sin emojis, o escribir un mensaje personalizado. El campo «Tu mensaje» permite
+editar también las plantillas; el borrador personalizado se conserva al alternar
+entre opciones. La vista previa refleja el destinatario y el texto editado y no
+se permite enviar un mensaje vacío. Se excluye al propio usuario y se deshabilitan
+los compañeros sin hábito o con estado `cumplido` o `no_cumplido`. Una prueba en
+estado `pendiente` sí permite recibir toques, según el contrato del backend.
+
+`src/api.js` conecta el envío con `POST /api/escuadrones/{id}/toques/`, usando
+`authFetch`, JWT y renovación de sesión. Envía `destinatario_id` y `mensaje`
+(el texto final editado); el identificador de plantilla solo se usa en la UI.
+Solo confirma el envío si el servidor devuelve `enviado: true`. El contrato y
+los requisitos de suscripción Web Push del destinatario están en
+[`docs/ALERTAS.md`](../docs/ALERTAS.md#toques-interpersonales).
+
+«Dar toque» se oculta mientras no haya un destinatario elegible. Se vuelve a
+comprobar el detalle antes de enviar y se actualiza mediante el WebSocket del
+escuadrón: si el compañero cumple con la vista abierta, se oculta el botón sin
+borrar el borrador. La conexión se cierra al cambiar de escuadrón o salir.
+Los controles se bloquean durante el envío y los errores conservan el texto.
+Un `409` explica el límite diario y bloquea al destinatario en todos los
+escuadrones de la vista hasta el día siguiente, según `Europe/Madrid`.
+
+`previews/alertas.html`, disponible con `npm run dev`, permite probar todo el
+recorrido sin sesión con datos y envíos de ejemplo, sin notificaciones reales.
+Las pruebas de `src/components/toques.test.js`, `src/views/alertas.integracion.test.js`
+y `src/api.test.js` cubren ocultación al cumplir, elegibilidad, mensajes,
+errores, límite diario y peticiones autenticadas con el adaptador real.
 
 ## Estructura
 
@@ -233,7 +284,7 @@ incógnito.
 
 ## Perfil de usuario
 
-El menú de cuenta enlaza a `/perfil` y `/perfil/editar`. La integración, las
+El menú de la cuenta enlaza a `/perfil`, y desde allí se abre `/perfil/editar`. La integración, las
 pruebas y las dependencias pendientes del backend se describen en
 [PERFIL_USUARIO_FRONTEND.md](../docs/PERFIL_USUARIO_FRONTEND.md).
 
@@ -241,8 +292,9 @@ pruebas y las dependencias pendientes del backend se describen en
 
 `/escuadrones/buscar` se abre desde «Mis escuadrones» y requiere sesión, como
 el resto de pantallas de escuadrones. Permite buscar por nombre sin distinguir
-mayúsculas y ordenar los resultados por racha, plazas libres o nombre.
-Los escuadrones completos no permiten unirse. El backend solo devuelve grupos
+mayúsculas, ordenar los resultados por racha, plazas libres o los más nuevos y
+filtrar los que tienen plazas o racha activa. Los escuadrones completos van
+siempre al final y no permiten unirse. El backend solo devuelve grupos
 públicos a los que el usuario todavía no pertenece.
 
 El listado y la ficha muestran la racha, la ocupación respecto a la capacidad

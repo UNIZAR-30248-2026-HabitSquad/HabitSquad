@@ -82,22 +82,19 @@ export function pruebaDiaScreen({
   const habitTitle = element('span', '', 'Tu prueba de hoy')
 
   const camera = fileInput({ camera: true })
-  camera.setAttribute('aria-label', 'Hacer la foto con la cámara')
   const gallery = fileInput({ camera: false })
   gallery.setAttribute('aria-label', 'Elegir una foto de la galería')
-  const cameraButton = element('label', 'grid h-24 w-24 cursor-pointer place-items-center rounded-full bg-accent text-white shadow-[0_6px_0_rgb(63_31_179/0.35)] has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-accent has-disabled:cursor-default has-disabled:opacity-50',
-    camera, icon('camera', 'h-9 w-9 shrink-0'))
+  const cameraButton = element('label', 'inline-flex min-h-[3.25rem] cursor-pointer items-center justify-center gap-2 rounded-full bg-accent px-6 font-extrabold text-white shadow-[0_6px_0_rgb(63_31_179/0.35)] has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-accent has-disabled:cursor-default has-disabled:opacity-50',
+    camera, icon('camera', 'h-6 w-6 shrink-0'), 'Hacer foto')
   const galleryLabel = element('span', '', 'Elegir de la galería')
   const galleryButton = element('label', 'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-accent/10 px-5 font-bold text-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent has-disabled:cursor-default has-disabled:opacity-50',
     gallery, icon('image', 'h-4 w-4 shrink-0'), galleryLabel)
   const preview = element('img', 'max-h-[26rem] w-full rounded-[1.25rem] object-contain')
   preview.alt = 'Foto de prueba de hoy'
   preview.hidden = true
-  const empty = element('div', 'flex flex-col items-center',
-    element('h2', 'mt-5 text-lg font-black', 'Haz la foto ahora'),
-    element('p', 'mt-2 max-w-[16rem] text-sm font-semibold text-[#6e6e73]', 'Que se vea bien lo que has hecho hoy.'))
+  const photoHint = element('p', 'max-w-[16rem] text-sm font-semibold text-[#6e6e73]', 'Que se vea bien lo que has hecho hoy.')
   const dropzone = element('div', 'flex min-h-[20rem] flex-col items-center justify-center gap-4 rounded-[1.5rem] border-2 border-dashed border-[#d1d1d6] bg-[#f9f9fb] p-5 text-center lg:min-h-[24rem]',
-    preview, cameraButton, empty, galleryButton)
+    preview, cameraButton, photoHint, galleryButton)
   const photoCard = element('section', 'rounded-[1.75rem] bg-white p-3 shadow-sm lg:p-4', dropzone)
 
   const remaining = element('p', 'text-[0.8125rem] font-bold text-[#6e6e73]')
@@ -158,7 +155,7 @@ export function pruebaDiaScreen({
     if (src) preview.src = src
     else preview.removeAttribute('src')
     cameraButton.hidden = Boolean(src)
-    empty.hidden = Boolean(src)
+    photoHint.hidden = Boolean(src)
     galleryLabel.textContent = src ? 'Cambiar foto' : 'Elegir de la galería'
   }
   function sync() {

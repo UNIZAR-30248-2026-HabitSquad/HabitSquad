@@ -16,6 +16,7 @@ import { hasSession } from './session.js'
 import { accountMenu } from './components/accountMenu.js'
 import { loginScreen, registroScreen } from './views/acceso.js'
 import { alertasScreen } from './views/alertas.js'
+import { personalizarAlertasScreen } from './views/personalizarAlertas.js'
 import { crearEscuadronScreen } from './views/crearEscuadron.js'
 import { configuracionEscuadronScreen } from './views/configuracionEscuadron.js'
 import { buscarEscuadronesScreen } from './views/buscarEscuadrones.js'
@@ -136,18 +137,10 @@ export function destinoTrasAcceso() {
 
 function selectorEscuadron(navigate) {
   return selectorEscuadronScreen({
-    navigate,
     loadProfile: getProfile,
     onLogout: async () => {
       await logout()
       navigate('/login')
-    },
-    onJoin: async (codigo) => {
-      try {
-        return await joinSquad(codigo)
-      } catch (error) {
-        throw new Error(joinSquadErrorMessage(error), { cause: error })
-      }
     },
   })
 }
@@ -176,9 +169,15 @@ export const routes = [
   },
   {
     path: '/alertas',
-    title: 'Alertas',
+    title: 'Alertas y toques',
     private: true,
     view: ({ navigate } = {}) => alertasScreen({ onLogout: async () => { await logout(); navigate?.('/login') } }),
+  },
+  {
+    path: '/alertas/personalizar',
+    title: 'Texto de las alertas',
+    private: true,
+    view: ({ navigate } = {}) => personalizarAlertasScreen({ onLogout: async () => { await logout(); navigate?.('/login') } }),
   },
   {
     path: '/perfil/confirmar-email',
@@ -360,7 +359,7 @@ export const routes = [
   },
   {
     path: '/escuadrones',
-    title: 'Buscar escuadrones',
+    title: 'Mis escuadrones',
     private: true,
     view: ({ navigate } = {}) => selectorEscuadron(navigate),
   },
