@@ -17,7 +17,7 @@ function link(href, iconName, text) {
   return node
 }
 
-export function accountMenu({ nombre, fotoUrl, onLogout, loadProfile, enPerfil = false, conAccionesEscuadron = true }) {
+export function accountMenu({ nombre, fotoUrl, onLogout, loadProfile, enPerfil = false }) {
   const root = document.createElement('div')
   root.className = 'relative'
 
@@ -25,7 +25,7 @@ export function accountMenu({ nombre, fotoUrl, onLogout, loadProfile, enPerfil =
   const toggle = document.createElement('button')
   toggle.type = 'button'
   toggle.className = [
-    'grid h-11 w-11 cursor-pointer place-items-center rounded-full bg-accent font-black text-white',
+    'grid h-11 w-11 cursor-pointer grid-cols-1 grid-rows-1 place-items-center rounded-full bg-accent font-black text-white',
     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
     enPerfil ? 'ring-2 ring-accent ring-offset-2 ring-offset-white' : '',
   ].join(' ').trim()
@@ -96,10 +96,6 @@ export function accountMenu({ nombre, fotoUrl, onLogout, loadProfile, enPerfil =
   panel.append(
     heading,
     perfil,
-    ...(conAccionesEscuadron ? [
-      link('/escuadrones/nuevo', 'plus', 'Crear un escuadrón'),
-      link('/escuadrones/unirse', 'join', 'Unirme a un escuadrón'),
-    ] : []),
     separator,
     logoutButton,
   )
