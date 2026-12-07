@@ -1,8 +1,9 @@
 import { ApiError, getDailyHabit, getSquad, logout } from '../api.js'
 import { APP_NAV, appLayout } from '../components/appLayout.js'
 import { accountMenu } from '../components/accountMenu.js'
-import { pillLink } from '../components/buttons.js'
-import { element } from '../components/dom.js'
+import { pillClass, pillLink } from '../components/buttons.js'
+import { button, element } from '../components/dom.js'
+import { salvavidasDialog } from '../components/panel/salvavidas.js'
 import {
   cierreCard,
   habitoCard,
@@ -48,6 +49,7 @@ export function panelSeleccionadoScreen({
   const identidad = new Promise((resolve) => { mostrarIdentidad = resolve })
   const cuenta = accountMenu({
     loadProfile: () => identidad,
+    enEscuadron: true,
     onLogout: async () => { await logout(); navigate('/login') },
   })
   root.append(appLayout({ active: 'escuadron', kicker: 'Mis escuadrones', title: 'Panel del escuadrón', body, trailing: cuenta,
@@ -141,7 +143,7 @@ export function panelSeleccionadoScreen({
       const pruebaPropia = miembros.find(({ esUsuario }) => esUsuario)?.pruebaId
       const tarjetaRacha = rachaCard({ racha })
       if (mostrarSalvavidas) {
-        tarjetaRacha.append(pillLink({ href: `/escuadrones/racha?id=${id}`, variant: 'onColor' }, 'Racha apagada'))
+        tarjetaRacha.insertBefore(button(`${pillClass('onColor')} mt-3 self-start whitespace-nowrap`, () => salvavidasDialog({ id, alRecuperar: () => void load() }).abrir(), 'Racha apagada'), tarjetaRacha.querySelector('.racha-llama'))
       }
       const tarjetas = [
         tarjetaRacha,

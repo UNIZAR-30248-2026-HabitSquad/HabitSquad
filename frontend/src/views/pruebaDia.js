@@ -4,6 +4,7 @@ import { element } from '../components/dom.js'
 import { icon } from '../components/icons.js'
 import { squadNavigation } from '../components/panel/navigation.js'
 import { tiempoRestante } from '../tiempo.js'
+import { hueco } from '../components/panel/panelCargando.js'
 
 const CIERRE = '23:59'
 export const TIPOS_FOTO = ['image/jpeg', 'image/png', 'image/webp']
@@ -180,6 +181,8 @@ export function pruebaDiaScreen({
     chooseHabit.hidden = true
     error.textContent = ''
     status.textContent = 'Cargando tu hábito…'
+    habitTitle.replaceChildren(hueco('h-6 w-40 max-w-full', 'rounded-lg'))
+    voters.replaceChildren(hueco('h-4 w-20'))
     sync()
     try {
       const squad = await api.getSquad(squadId)

@@ -5,6 +5,12 @@ export function hueco(className, forma = 'rounded-full') {
   return element('span', `hueco block ${forma} ${className}`)
 }
 
+// Tarjeta genérica de carga: un título y varias líneas.
+export function esqueletoTarjeta(lineas = 3) {
+  return tarjeta('flex flex-col gap-3', hueco('h-3.5 w-24'), hueco('h-7 w-3/5', 'rounded-lg'),
+    ...Array.from({ length: lineas }, (_, i) => hueco(`h-3.5 ${i % 2 ? 'w-2/3' : 'w-full'}`)))
+}
+
 function chip() {
   return hueco('absolute top-3.5 right-3.5 h-8 w-8', 'rounded-xl')
 }

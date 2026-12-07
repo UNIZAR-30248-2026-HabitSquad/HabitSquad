@@ -7,6 +7,7 @@ import { alertasBoton, escuadronResumen } from '../components/panel/cabecera.js'
 import { ESTADOS } from '../components/panel/estados.js'
 import { squadNavigation } from '../components/panel/navigation.js'
 import { habitText } from './habitoDiario.js'
+import { esqueletoTarjeta } from '../components/panel/panelCargando.js'
 
 const cardStyle = 'rounded-3xl border-2 border-white bg-white/85 shadow-sm'
 const dateFormat = new Intl.DateTimeFormat('es-ES', { dateStyle: 'long', timeZone: 'UTC' })
@@ -111,7 +112,7 @@ export function votarPruebaScreen() {
     retry.hidden = true
     error.textContent = ''
     status.textContent = 'Cargando prueba…'
-    content.replaceChildren()
+    content.replaceChildren(element('div', 'grid gap-4 lg:grid-cols-2', esqueletoTarjeta(6), esqueletoTarjeta(3)))
     try {
       const [squad, proof, result] = await Promise.all([
         getSquad(squadId), getProof(squadId, proofId), getProofVotes(squadId, proofId),
