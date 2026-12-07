@@ -12,6 +12,7 @@ function view(text) {
 const routes = [
   { path: '/', title: 'HabitSquad', view: view('inicio') },
   { path: '/login', title: 'Iniciar sesión', view: view('login') },
+  { path: '/propia', title: 'Propia', ownHistory: true, view: view('propia') },
 ]
 const notFound = { title: 'Página no encontrada', view: view('404') }
 
@@ -92,6 +93,30 @@ describe('createRouter', () => {
 
   it('vuelve a pintar al usar atrás y adelante del navegador', () => {
     window.history.pushState({}, '', '/login')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+    expect(root.textContent).toBe('login')
+  })
+
+  it('no vuelve a pintar una pantalla con historial propio si atrás no cambia de ruta', () => {
+    router.navigate('/propia')
+    const pantalla = root.firstChild
+    window.history.pushState({}, '', '/propia?seccion=hora')
+    window.history.replaceState({}, '', '/propia')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+    expect(root.firstChild).toBe(pantalla)
+    window.history.pushState({}, '', '/login')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+    expect(root.textContent).toBe('login')
+  })
+
+  it('pasa el guard aunque la pantalla lleve su propio historial', () => {
+    router.stop()
+    let sesion = true
+    router = createRouter({ routes, notFound, root, guard: (route) => (route.path === '/propia' && !sesion ? '/login' : null) })
+    router.start()
+    router.navigate('/propia')
+    window.history.pushState({}, '', '/propia?seccion=hora')
+    sesion = false
     window.dispatchEvent(new PopStateEvent('popstate'))
     expect(root.textContent).toBe('login')
   })

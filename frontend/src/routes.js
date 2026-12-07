@@ -164,6 +164,8 @@ export const routes = [
   },
   {
     path: '/perfil/editar',
+    // Cada formulario de Editar perfil es una entrada del historial (?seccion=…): la pantalla las lleva ella.
+    ownHistory: true,
     title: 'Editar perfil',
     private: true,
     view: ({ navigate } = {}) => editarPerfilScreen({ onLogout: async () => { await logout(); navigate?.('/login') } }),

@@ -20,23 +20,49 @@ beforeEach(() => {
   }
   URL.createObjectURL = vi.fn(() => 'blob:foto')
   URL.revokeObjectURL = vi.fn()
+  window.scrollTo = vi.fn()
 })
 afterEach(() => { document.body.replaceChildren(); localStorage.clear(); vi.restoreAllMocks() })
 
+// La pantalla usa <dialog>: jsdom no abre ni cierra diálogos.
+function dialogos() {
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value() { this.open = true } })
+  Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value() {
+    if (!this.open) return
+    this.open = false
+    this.dispatchEvent(new Event('close'))
+  } })
+}
+function memoria() {
+  const datos = new Map()
+  return { getItem: (clave) => datos.get(clave) ?? null, setItem: (clave, valor) => datos.set(clave, valor), removeItem: (clave) => datos.delete(clave) }
+}
+function avisosFalsos(estado = 'desactivado') {
+  return { consultar: vi.fn().mockResolvedValue(estado), activar: vi.fn().mockResolvedValue('activado'), desactivar: vi.fn().mockResolvedValue('desactivado') }
+}
+const fila = (root, etiqueta) => [...root.querySelectorAll('.ep-fila')].find((nodo) => nodo.querySelector('.ep-fila-etiqueta')?.textContent === etiqueta)
+const boton = (root, texto) => [...root.querySelectorAll('button')].find((control) => control.textContent.trim() === texto)
 async function edit(options) {
-  const root = editarPerfilScreen({ api, ...options })
+  const root = editarPerfilScreen({ api, avisos: avisosFalsos(), almacen: memoria(), ...options })
   document.body.replaceChildren(root)
-  await vi.waitFor(() => expect(root.querySelector('[name="nickname"]')).not.toBeNull())
+  await vi.waitFor(() => expect(fila(root, 'Nombre de usuario')).toBeDefined())
   return root
 }
-function submit(root, name) {
-  root.querySelector(`[name="${name}"]`).closest('form').dispatchEvent(new Event('submit', { cancelable: true }))
+// Abre el formulario de una fila de la lista.
+async function abrir(root, etiqueta) {
+  fila(root, etiqueta).click()
+  await vi.waitFor(() => expect(root.querySelector('main form')).not.toBeNull())
+  return root.querySelector('main form')
+}
+function submit(root) {
+  root.querySelector('main form').dispatchEvent(new Event('submit', { cancelable: true }))
 }
 function fill(root, name, value) {
   const input = root.querySelector(`[name="${name}"]`)
   input.value = value
   input.dispatchEvent(new Event('input', { bubbles: true }))
 }
+const enLista = (root) => vi.waitFor(() => expect(root.querySelector('main form')).toBeNull())
 
 describe('perfil conectado', () => {
   it('protege perfil y edición; la confirmación es pública', () => {
@@ -62,14 +88,14 @@ describe('perfil conectado', () => {
     document.body.replaceChildren(root)
     await vi.waitFor(() => expect(root.textContent).toContain('Hoy: 1 de 2 cumplidos'))
   })
-  it('permite reintentar tras un 501 sin mostrar formularios vacíos', async () => {
+  it('permite reintentar tras un 501 sin mostrar la lista vacía', async () => {
     api.getProfile.mockRejectedValueOnce(new ApiError(501))
-    const root = editarPerfilScreen({ api })
+    const root = editarPerfilScreen({ api, avisos: avisosFalsos(), almacen: memoria() })
     document.body.replaceChildren(root)
     await vi.waitFor(() => expect(root.textContent).toContain('El perfil todavía no está disponible'))
-    expect(root.querySelector('form')).toBeNull()
-    root.querySelector('main button').click()
-    await vi.waitFor(() => expect(root.querySelector('form')).not.toBeNull())
+    expect(fila(root, 'Nombre de usuario')).toBeUndefined()
+    boton(root, 'Reintentar').click()
+    await vi.waitFor(() => expect(fila(root, 'Nombre de usuario')).toBeDefined())
   })
   it('separa los fallos de los hábitos de la carga del perfil', async () => {
     api.listSquads.mockRejectedValue(new Error('offline'))
@@ -96,133 +122,219 @@ describe('perfil conectado', () => {
 })
 
 describe('edición de perfil', () => {
+  beforeEach(() => {
+    dialogos()
+    window.history.replaceState(null, '', '/perfil/editar')
+  })
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
+  it('enseña la lista con los valores guardados y abre cada formulario en su propia entrada del historial', async () => {
+    const root = await edit()
+    expect(fila(root, 'Nombre de usuario').textContent).toContain('Ana')
+    expect(fila(root, 'Correo').textContent).toContain('ana@example.com')
+    expect(fila(root, 'Hora del aviso').textContent).toContain('20:00')
+    expect(fila(root, 'Texto del aviso').textContent).toContain('Predeterminado')
+    await abrir(root, 'Hora del aviso')
+    expect(new URLSearchParams(window.location.search).get('seccion')).toBe('hora')
+    window.history.back()
+    await enLista(root)
+    expect(document.activeElement).toBe(fila(root, 'Hora del aviso'))
+  })
+  it('abre el formulario de un enlace de Mi perfil (#correo)', async () => {
+    window.history.replaceState(null, '', '/perfil/editar#correo')
+    const root = editarPerfilScreen({ api, avisos: avisosFalsos(), almacen: memoria() })
+    document.body.replaceChildren(root)
+    await vi.waitFor(() => expect(root.querySelector('main form [name="email"]')).not.toBeNull())
+    expect(window.location.search).toBe('?seccion=correo')
+    expect(window.location.hash).toBe('')
+  })
   it('no guarda automáticamente y envía solo el nombre normalizado', async () => {
     const root = await edit()
+    await abrir(root, 'Nombre de usuario')
+    expect(boton(root, 'Guardar cambios').disabled).toBe(true)
     fill(root, 'nickname', '  OtraAna  ')
     expect(api.updateProfile).not.toHaveBeenCalled()
-    submit(root, 'nickname')
-    await vi.waitFor(() => expect(root.textContent).toContain('Nombre de usuario actualizado.'))
+    submit(root)
+    await enLista(root)
     expect(api.updateProfile).toHaveBeenCalledWith({ nickname: 'OtraAna' })
+    expect(fila(root, 'Nombre de usuario').textContent).toContain('OtraAna')
+    expect(root.textContent).toContain('Nombre de usuario actualizado.')
   })
   it('conserva el nombre guardado si está ocupado', async () => {
     api.updateProfile.mockRejectedValue(new ApiError(400, { nickname: ['Ese nombre ya lo usa otra persona.'] }))
     const root = await edit()
+    await abrir(root, 'Nombre de usuario')
     fill(root, 'nickname', 'Ocupado')
-    submit(root, 'nickname')
+    submit(root)
     await vi.waitFor(() => expect(root.textContent).toContain('Ese nombre ya lo usa otra persona.'))
-    expect(root.textContent).toContain('Tu nombre actual: Ana')
     expect(root.querySelector('[name="nickname"]').getAttribute('aria-invalid')).toBe('true')
+    expect(root.querySelector('.ep-perfil .ep-nombre').textContent).toBe('Ana')
   })
   it('rechaza el nombre vacío antes de llamar a la API', async () => {
     const root = await edit()
+    await abrir(root, 'Nombre de usuario')
     fill(root, 'nickname', '   ')
-    submit(root, 'nickname')
+    submit(root)
     expect(api.updateProfile).not.toHaveBeenCalled()
     expect(root.textContent).toContain('Escribe un nombre de usuario.')
   })
-  it('los atajos no persisten hasta guardar y actualizan la hora guardada', async () => {
+  it('pregunta antes de salir con cambios sin guardar, también con atrás del navegador', async () => {
     const root = await edit()
-    ;[...root.querySelectorAll('button')].find((control) => control.textContent === '21:00').click()
-    expect(root.textContent).toContain('Sin guardar: sigue a las 20:00.')
+    await abrir(root, 'Nombre de usuario')
+    fill(root, 'nickname', 'OtraAna')
+    root.querySelector('[aria-label="Volver a Editar perfil"]').click()
+    const salir = root.querySelector('#ep-hoja-salir').closest('dialog')
+    expect(salir.open).toBe(true)
+    boton(salir, 'Seguir editando').click()
+    expect(root.querySelector('[name="nickname"]').value).toBe('OtraAna')
+
+    window.history.back()
+    await vi.waitFor(() => expect(salir.open).toBe(true))
+    expect(root.querySelector('[name="nickname"]').value).toBe('OtraAna')
+    boton(salir, 'Salir sin guardar').click()
+    await enLista(root)
     expect(api.updateProfile).not.toHaveBeenCalled()
-    submit(root, 'hora_aviso')
-    await vi.waitFor(() => expect(root.textContent).toContain('Hora del aviso guardada.'))
-    expect(api.updateProfile).toHaveBeenCalledWith({ hora_aviso: '21:00' })
-    expect(root.textContent).toContain('Hora guardada: 21:00.')
   })
-  it('activa y desactiva avisos desde Recordatorio sin guardar los cambios de hora', async () => {
-    const avisos = {
-      consultar: vi.fn().mockResolvedValue('desactivado'),
-      activar: vi.fn().mockResolvedValue('activado'),
-      desactivar: vi.fn().mockResolvedValue('desactivado'),
-    }
-    const root = await edit({ avisos })
-    const recordatorio = root.querySelector('#recordatorio')
-    const boton = (texto) => [...recordatorio.querySelectorAll('button')].find((control) => control.textContent === texto)
-    boton('21:00').click()
-    boton('Activar avisos').click()
-    await vi.waitFor(() => expect(boton('Desactivar avisos')).toBeDefined())
+  it('las horas habituales no se guardan hasta pulsar Guardar cambios', async () => {
+    const root = await edit()
+    await abrir(root, 'Hora del aviso')
+    boton(root, '21:00').click()
+    expect(root.textContent).toContain('Sin guardar: ahora sigue a las 20:00.')
+    expect(api.updateProfile).not.toHaveBeenCalled()
+    submit(root)
+    await enLista(root)
+    expect(api.updateProfile).toHaveBeenCalledWith({ hora_aviso: '21:00' })
+    expect(fila(root, 'Hora del aviso').textContent).toContain('21:00')
+  })
+  it('activa y desactiva los avisos con el interruptor, después de explicar para qué son', async () => {
+    const avisos = avisosFalsos()
+    const almacen = memoria()
+    const root = await edit({ avisos, almacen })
+    const interruptor = root.querySelector('[role="switch"]')
+    await vi.waitFor(() => expect(interruptor.getAttribute('aria-busy')).toBe('false'))
+    interruptor.click()
+    const hoja = root.querySelector('#ep-hoja-avisos').closest('dialog')
+    expect(hoja.open).toBe(true)
+    expect(hoja.textContent).toContain('a las 20:00')
+    boton(hoja, 'Activar avisos').click()
+    await vi.waitFor(() => expect(interruptor.getAttribute('aria-checked')).toBe('true'))
     expect(avisos.activar).toHaveBeenCalledOnce()
 
-    boton('Desactivar avisos').click()
-    await vi.waitFor(() => expect(boton('Activar avisos')).toBeDefined())
+    interruptor.click()
+    await vi.waitFor(() => expect(interruptor.getAttribute('aria-checked')).toBe('false'))
     expect(avisos.desactivar).toHaveBeenCalledOnce()
+
+    interruptor.click()
+    boton(hoja, 'Ahora no').click()
+    expect(almacen.getItem('habitsquad.avisos')).toBe('ahora-no')
+    expect(root.textContent).toContain('Sin avisos por ahora.')
     expect(api.updateProfile).not.toHaveBeenCalled()
-    expect(recordatorio.textContent).toContain('Sin guardar: sigue a las 20:00.')
-
-    submit(root, 'hora_aviso')
-    await vi.waitFor(() => expect(recordatorio.textContent).toContain('Hora guardada: 21:00.'))
-    expect(api.updateProfile).toHaveBeenCalledExactlyOnceWith({ hora_aviso: '21:00' })
   })
-
-  it('personaliza el texto del aviso y restaura el predeterminado desde Recordatorio', async () => {
+  it('enseña los avisos bloqueados sin interruptor y deja volver a comprobar', async () => {
+    const avisos = avisosFalsos('bloqueado')
+    const root = await edit({ avisos })
+    await vi.waitFor(() => expect(root.textContent).toContain('Has bloqueado los avisos.'))
+    expect(root.querySelector('[role="switch"]').hidden).toBe(true)
+    root.querySelector('label[for="ep-avisos"]').click()
+    expect(root.querySelector('#ep-hoja-avisos').closest('dialog').open).toBeFalsy()
+    boton(root, 'Volver a comprobar').click()
+    await vi.waitFor(() => expect(avisos.consultar).toHaveBeenCalledTimes(2))
+  })
+  it('no pinta el perfil que llega cuando ya has salido de la pantalla', async () => {
+    let cargar
+    api.getProfile.mockReturnValue(new Promise((ok) => { cargar = ok }))
+    const root = editarPerfilScreen({ api, avisos: avisosFalsos(), almacen: memoria() })
+    document.body.replaceChildren(root)
+    document.body.replaceChildren()
+    cargar({ ...profile })
+    await new Promise((ok) => setTimeout(ok, 0))
+    expect(fila(root, 'Nombre de usuario')).toBeUndefined()
+    expect(window.scrollTo).not.toHaveBeenCalled()
+  })
+  it('personaliza el texto del aviso y restaura el predeterminado', async () => {
     api.getProfile.mockResolvedValue({ ...profile, mensaje_aviso: 'Mensaje anterior' })
     const root = await edit()
-    const recordatorio = root.querySelector('#recordatorio')
-    const vistaPrevia = recordatorio.querySelector('figure')
-    expect(vistaPrevia.textContent).toContain('Mensaje anterior')
-    expect(api.getProfile).toHaveBeenCalledOnce()
-
-    fill(recordatorio, 'hora_aviso', '21:00')
-    fill(recordatorio, 'mensaje_aviso', '  Hoy sumas un día más.  ')
-    expect(vistaPrevia.textContent).toContain('Hoy sumas un día más.')
-    expect(api.updateProfile).not.toHaveBeenCalled()
-    submit(recordatorio, 'mensaje_aviso')
-    await vi.waitFor(() => expect(recordatorio.textContent).toContain('Mensaje de aviso actualizado.'))
+    const form = await abrir(root, 'Texto del aviso')
+    const muestra = form.querySelector('figure')
+    expect(muestra.textContent).toContain('Mensaje anterior')
+    fill(root, 'mensaje_aviso', '  Hoy sumas un día más.  ')
+    expect(muestra.textContent).toContain('Hoy sumas un día más.')
+    submit(root)
+    await enLista(root)
     expect(api.updateProfile).toHaveBeenCalledExactlyOnceWith({ mensaje_aviso: 'Hoy sumas un día más.' })
-    expect(recordatorio.textContent).toContain('Sin guardar: sigue a las 20:00.')
+    expect(root.textContent).toContain('Mensaje de aviso actualizado.')
 
-    const restaurar = [...recordatorio.querySelectorAll('button')].find((control) => control.textContent === 'Usar texto predeterminado')
-    restaurar.click()
-    expect(vistaPrevia.textContent).toContain(MENSAJE_PREDETERMINADO)
-    submit(recordatorio, 'mensaje_aviso')
-    await vi.waitFor(() => expect(recordatorio.textContent).toContain('Mensaje predeterminado restaurado.'))
+    const otra = await abrir(root, 'Texto del aviso')
+    boton(root, 'Usar el predeterminado').click()
+    expect(otra.querySelector('figure').textContent).toContain(MENSAJE_PREDETERMINADO)
+    submit(root)
+    await enLista(root)
     expect(api.updateProfile).toHaveBeenLastCalledWith({ mensaje_aviso: null })
+    expect(fila(root, 'Texto del aviso').textContent).toContain('Predeterminado')
+  })
+  it('no envía un texto de más de 150 caracteres', async () => {
+    const root = await edit()
+    await abrir(root, 'Texto del aviso')
+    fill(root, 'mensaje_aviso', 'a'.repeat(151))
+    expect(root.textContent).toContain('151/150')
+    submit(root)
+    expect(api.updateProfile).not.toHaveBeenCalled()
+    expect(root.querySelector('[name="mensaje_aviso"]').getAttribute('aria-invalid')).toBe('true')
   })
   it('no cambia el email de login hasta que se confirme', async () => {
     const root = await edit()
+    await abrir(root, 'Correo')
     fill(root, 'email', 'nuevo@example.com')
-    submit(root, 'email')
-    await vi.waitFor(() => expect(root.textContent).toContain('Falta confirmarlo'))
-    expect(root.textContent).toContain('Ahora entras con ana@example.com.')
+    submit(root)
+    await vi.waitFor(() => expect(root.textContent).toContain('Pendiente'))
+    expect(root.textContent).toContain('Hasta entonces entras con ana@example.com.')
     expect(root.textContent).toContain('nuevo@example.com')
-    ;[...root.querySelectorAll('button')].find((control) => control.textContent === 'Reenviar enlace').click()
+    boton(root, 'Reenviar enlace').click()
     await vi.waitFor(() => expect(api.requestProfileEmail).toHaveBeenCalledTimes(2))
     expect(api.requestProfileEmail).toHaveBeenLastCalledWith('nuevo@example.com')
+    await vi.waitFor(() => expect(root.textContent).toContain('Enlace reenviado.'))
   })
   it('no envía contraseñas distintas', async () => {
     const root = await edit()
+    await abrir(root, 'Contraseña')
     fill(root, 'password_actual', 'Anterior123')
     fill(root, 'password', 'Nueva123456')
     fill(root, 'password_confirm', 'Diferente123')
-    submit(root, 'password')
+    submit(root)
     expect(api.changeProfilePassword).not.toHaveBeenCalled()
     expect(root.textContent).toContain('Las contraseñas no coinciden.')
   })
-  it('evita envíos duplicados y limpia las contraseñas al completar', async () => {
+  it('evita envíos duplicados y no recorta la contraseña', async () => {
     let resolve
     api.changeProfilePassword.mockReturnValue(new Promise((ok) => { resolve = ok }))
     const root = await edit()
+    await abrir(root, 'Contraseña')
     for (const name of ['password_actual', 'password', 'password_confirm']) fill(root, name, ' Con espacios 123 ')
-    submit(root, 'password')
-    submit(root, 'password')
+    submit(root)
+    submit(root)
     expect(api.changeProfilePassword).toHaveBeenCalledOnce()
     expect(api.changeProfilePassword.mock.calls[0][0].password).toBe(' Con espacios 123 ')
     resolve({})
-    await vi.waitFor(() => expect(root.querySelector('[name="password"]').value).toBe(''))
+    await enLista(root)
+    expect(root.textContent).toContain('Contraseña actualizada.')
   })
   it('valida la foto, muestra vista previa y solo la sube al guardar', async () => {
     const root = await edit()
-    const input = root.querySelector('input[type="file"]')
+    boton(root, 'Añadir foto').click()
+    const hojaFoto = root.querySelector('#ep-hoja-foto').closest('dialog')
+    expect(hojaFoto.open).toBe(true)
+    const input = hojaFoto.querySelector('input[type="file"]')
     Object.defineProperty(input, 'files', { configurable: true, value: [new File(['bad'], 'foto.svg', { type: 'image/svg+xml' })] })
     input.dispatchEvent(new Event('change'))
     expect(root.textContent).toContain('Elige una imagen JPEG, PNG o WebP de hasta 5 MB.')
     const photo = new File(['png'], 'foto.png', { type: 'image/png' })
     Object.defineProperty(input, 'files', { configurable: true, value: [photo] })
     input.dispatchEvent(new Event('change'))
-    expect(root.querySelector('img[src="blob:foto"]')).not.toBeNull()
+    const vista = root.querySelector('#ep-hoja-vista').closest('dialog')
+    expect(vista.open).toBe(true)
+    expect(vista.querySelector('img[src="blob:foto"]')).not.toBeNull()
     expect(api.uploadProfilePhoto).not.toHaveBeenCalled()
-    ;[...root.querySelectorAll('button')].find((control) => control.textContent === 'Guardar foto').click()
+    boton(vista, 'Guardar foto').click()
     await vi.waitFor(() => expect(root.textContent).toContain('Foto de perfil actualizada.'))
     expect(api.uploadProfilePhoto).toHaveBeenCalledWith(photo)
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:foto')
