@@ -1,8 +1,9 @@
 import { ApiError, getDailyHabit, getSquad, logout } from '../api.js'
 import { APP_NAV, appLayout } from '../components/appLayout.js'
 import { accountMenu } from '../components/accountMenu.js'
-import { pillClass, pillLink } from '../components/buttons.js'
+import { pillLink } from '../components/buttons.js'
 import { button, element } from '../components/dom.js'
+import { icon } from '../components/icons.js'
 import { salvavidasDialog } from '../components/panel/salvavidas.js'
 import {
   cierreCard,
@@ -133,7 +134,7 @@ export function panelSeleccionadoScreen({
       const racha = squad.racha ?? 0
       const habitoPropio = habitText(ownHabit)
       const mostrarSalvavidas = racha === 0 && typeof squad.salvavidas_disponible === 'boolean'
-      const visible = JSON.stringify([squad.nombre, squad.codigo_invitacion, squad.limite_miembros, racha, mostrarSalvavidas, habitoPropio, miembros])
+      const visible = JSON.stringify([squad.nombre, squad.codigo_invitacion, squad.limite_miembros, racha, mostrarSalvavidas, squad.salvavidas_disponible, habitoPropio, miembros])
       if (enVivo && visible === pintado) return
       pintado = visible
       const momento = ahora()
@@ -143,7 +144,14 @@ export function panelSeleccionadoScreen({
       const pruebaPropia = miembros.find(({ esUsuario }) => esUsuario)?.pruebaId
       const tarjetaRacha = rachaCard({ racha })
       if (mostrarSalvavidas) {
-        tarjetaRacha.insertBefore(button(`${pillClass('onColor')} mt-3 self-start whitespace-nowrap`, () => salvavidasDialog({ id, alRecuperar: () => void load() }).abrir(), 'Racha apagada'), tarjetaRacha.querySelector('.racha-llama'))
+        // Botón compacto: cabe en la tarjeta de racha también a 320 px.
+        const salvavidas = button(
+          'mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-white px-2.5 py-2.5 text-sm leading-tight font-bold text-accent shadow-sm transition-transform active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:text-[0.9375rem] lg:w-fit lg:px-5',
+          () => salvavidasDialog({ id, alRecuperar: () => void load() }).abrir(),
+          icon('refresh', 'hidden h-4 w-4 shrink-0 sm:block'),
+          squad.salvavidas_disponible ? 'Recuperar racha' : 'Ver salvavidas',
+        )
+        tarjetaRacha.insertBefore(salvavidas, tarjetaRacha.querySelector('.racha-llama'))
       }
       const tarjetas = [
         tarjetaRacha,
