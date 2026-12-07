@@ -16,6 +16,7 @@ import { hasSession } from './session.js'
 import { accountMenu } from './components/accountMenu.js'
 import { loginScreen, registroScreen } from './views/acceso.js'
 import { alertasScreen } from './views/alertas.js'
+import { toquesEscuadronScreen } from './views/toquesEscuadron.js'
 import { personalizarAlertasScreen } from './views/personalizarAlertas.js'
 import { crearEscuadronScreen } from './views/crearEscuadron.js'
 import { configuracionEscuadronScreen } from './views/configuracionEscuadron.js'
@@ -226,6 +227,15 @@ export const routes = [
     title: 'Panel del escuadrón',
     private: true,
     view: ({ navigate } = {}) => panelSeleccionadoScreen({ navigate }),
+  },
+  {
+    path: '/escuadrones/toques',
+    title: 'Toques',
+    private: true,
+    view: ({ navigate } = {}) => toquesEscuadronScreen({
+      id: new URLSearchParams(window.location.search).get('id'),
+      onLogout: async () => { await logout(); navigate?.('/login') },
+    }),
   },
   {
     path: '/escuadrones/configuracion',

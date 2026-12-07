@@ -8,14 +8,11 @@ let respuestaToque
 let fetchMock
 
 const respuesta = (datos, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => datos })
-const boton = (root) => root.querySelector('.touch-preview button')
+const boton = (root) => root.querySelector('.touch-send')
 const peticionesToque = () => fetchMock.mock.calls.filter(([ruta]) => ruta.endsWith('/toques/'))
 
 async function montar() {
-  const root = alertasScreen({
-    avisos: { consultar: async () => 'desactivado' },
-    conectar: () => ({ cerrar: vi.fn() }),
-  })
+  const root = alertasScreen({ conectar: () => ({ cerrar: vi.fn() }) })
   document.body.replaceChildren(root)
   await vi.waitFor(() => expect(root.querySelector('input[value="2"]')).not.toBeNull())
   return root
@@ -57,24 +54,23 @@ describe('Alertas y toques conectada al backend', () => {
       editor.value = texto
       editor.dispatchEvent(new Event('input', { bubbles: true }))
     }
-    expect(boton(root).hidden).toBe(false)
     expect(boton(root).disabled).toBe(false)
     boton(root).click()
-    await vi.waitFor(() => expect(root.querySelector('[data-toques] [role="status"]').textContent).toBe('¡Toque enviado a Álex!'))
+    await vi.waitFor(() => expect(root.querySelector('.touch-bar [role="status"]').textContent).toBe('¡Toque enviado a Álex!'))
     expect(peticionesToque()).toHaveLength(1)
     const [, opciones] = peticionesToque()[0]
     expect(opciones.headers.get('Authorization')).toBe('Bearer access-integracion')
     expect(JSON.parse(opciones.body)).toEqual({ destinatario_id: 2, mensaje: texto })
-    expect(boton(root).hidden).toBe(true)
+    expect(boton(root).disabled).toBe(true)
   })
 
-  it('oculta Dar toque cuando cumple entre la selección y el envío, sin llamar al POST', async () => {
+  it('desactiva Dar toque cuando cumple entre la selección y el envío, sin llamar al POST', async () => {
     const root = await montar()
     root.querySelector('input[value="2"]').click()
     miembros = miembros.map((miembro) => ({ ...miembro, prueba_hoy: { estado: 'cumplido' } }))
     boton(root).click()
-    await vi.waitFor(() => expect(root.querySelector('[data-toques] [role="status"]').textContent).toContain('ya no tiene una tarea pendiente'))
-    expect(boton(root).hidden).toBe(true)
+    await vi.waitFor(() => expect(root.querySelector('.touch-bar [role="status"]').textContent).toContain('ya no tiene una tarea pendiente'))
+    expect(boton(root).disabled).toBe(true)
     expect(peticionesToque()).toHaveLength(0)
   })
 
@@ -83,7 +79,7 @@ describe('Alertas y toques conectada al backend', () => {
     const root = await montar()
     root.querySelector('input[value="2"]').click()
     boton(root).click()
-    await vi.waitFor(() => expect(root.querySelector('[data-toques] [role="alert"]').textContent).toBe('El servidor ha rechazado el toque.'))
+    await vi.waitFor(() => expect(root.querySelector('.touch-bar [role="alert"]').textContent).toBe('El servidor ha rechazado el toque.'))
     expect(root.textContent).not.toContain('¡Toque enviado')
     expect(peticionesToque()).toHaveLength(1)
   })

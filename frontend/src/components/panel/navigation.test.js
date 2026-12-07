@@ -8,11 +8,11 @@ describe('squadNavigation', () => {
     sessionStorage.clear()
   })
 
-  it('incluye Configuración en el menú lateral aunque no haya escuadrón', () => {
+  it('incluye Toques y Configuración en el menú lateral aunque no haya escuadrón', () => {
     const labels = squadNavigation().map(({ label }) => label)
-    expect(labels).toEqual(['Escuadrón', 'Mi hábito', 'Configuración'])
+    expect(labels).toEqual(['Escuadrón', 'Mi hábito', 'Toques', 'Configuración'])
     expect(squadNavigation().filter(({ webOnly }) => !webOnly).map(({ label }) => label))
-      .toEqual(['Escuadrón', 'Mi hábito', 'Configuración'])
+      .toEqual(['Escuadrón', 'Mi hábito', 'Toques', 'Configuración'])
   })
 
   it('conserva Configuración y el escuadrón al pasar a otras secciones', () => {
@@ -21,6 +21,7 @@ describe('squadNavigation', () => {
     expect(items.find(({ id }) => id === 'configuracion').href).toBe('/escuadrones/configuracion?origen=7')
     expect(items.find(({ id }) => id === 'escuadron').href).toBe('/escuadrones/panel?id=7')
     expect(items.find(({ id }) => id === 'habito').href).toBe('/habito?escuadron=7')
+    expect(items.find(({ id }) => id === 'toques').href).toBe('/escuadrones/toques?id=7')
   })
 
   it('recuerda el escuadrón al abrir el panel', () => {

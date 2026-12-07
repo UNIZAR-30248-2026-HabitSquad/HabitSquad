@@ -166,8 +166,8 @@ API en el mismo dominio.
 
 ## Personalización de alertas
 
-Desde `/alertas`, «Personalizar texto» abre `/alertas/personalizar`, una ruta
-privada con edición y vista previa del mensaje. El mismo editor está en
+`/alertas/personalizar` es una ruta privada con edición y vista previa del
+mensaje. El mismo editor está en
 «Editar perfil → Recordatorio». Ambas pantallas cargan `mensaje_aviso` mediante
 `GET /api/perfil/` y, al guardar el texto, envían únicamente ese campo mediante `PATCH`.
 Admite hasta 150 caracteres Unicode tras recortar los espacios exteriores.
@@ -211,9 +211,9 @@ HTTPS, así que se prueba con la versión desplegada.
 ## Alertas
 
 «Alertas y toques» (`/alertas`) se abre desde la campana y la sección «Alertas»
-del menú del escuadrón. Desde esa pantalla y desde «Recordatorio» en el perfil
-se pueden activar o desactivar los avisos push de este navegador. «Cambiar hora»
-lleva a `/perfil/editar#recordatorio`, donde la hora se guarda con `PATCH /api/perfil/`.
+del menú del escuadrón, y sirve para dar toques. Los avisos push de este
+navegador se activan o desactivan desde «Recordatorio» en el perfil
+(`/perfil/editar#recordatorio`), donde la hora se guarda con `PATCH /api/perfil/`.
 
 - `src/avisos.js` pide el permiso de notificaciones, se suscribe con la clave
   VAPID de `GET /api/alertas/vapid-public-key/` y registra o borra la

@@ -55,10 +55,10 @@ describe('panelEscuadronScreen', () => {
     const screen = mount()
     expect(screen.querySelector('aside [aria-current="page"]').textContent).toBe('Escuadrón')
     expect([...screen.querySelectorAll('aside nav a')].map((link) => link.textContent)).toEqual(
-      ['Escuadrón', 'Mi hábito', 'Configuración'],
+      ['Escuadrón', 'Mi hábito', 'Toques', 'Configuración'],
     )
     expect([...screen.querySelectorAll('nav.lg\\:hidden a')].map((link) => link.textContent)).toEqual(
-      ['Escuadrón', 'Mi hábito', 'Configuración'],
+      ['Escuadrón', 'Mi hábito', 'Toques', 'Configuración'],
     )
   })
 

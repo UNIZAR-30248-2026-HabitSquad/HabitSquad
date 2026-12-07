@@ -3,14 +3,14 @@ import { element } from '../dom.js'
 import { icon } from '../icons.js'
 import { rememberSquad, rememberedSquad } from '../../session.js'
 
-function squadId(id) {
+export function squadId(id) {
   const value = String(id ?? '')
   if (/^[1-9]\d*$/.test(value)) return value
   const remembered = rememberedSquad()
   return remembered && /^[1-9]\d*$/.test(remembered) ? remembered : null
 }
 
-// Panel, alertas, hábito y configuración comparten las secciones y el escuadrón seleccionado.
+// Panel, hábito, toques y configuración comparten las secciones y el escuadrón seleccionado.
 export function squadNavigation(id) {
   const selectedId = squadId(id)
   if (selectedId) rememberSquad(selectedId)
@@ -21,6 +21,7 @@ export function squadNavigation(id) {
       if (selected && item.id === 'habito') return { ...item, href: `/habito?escuadron=${selectedId}`, webOnly: false }
       return { ...item, webOnly: false }
     }),
+    { id: 'toques', label: 'Toques', icon: 'bell', href: selected ? `/escuadrones/toques?id=${selectedId}` : '/escuadrones/toques' },
     { id: 'configuracion', label: 'Configuración', icon: 'settings',
       href: selected ? `/escuadrones/configuracion?origen=${selectedId}` : '/escuadrones/configuracion' },
   ]
