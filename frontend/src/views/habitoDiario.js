@@ -2,6 +2,7 @@ import { ApiError, getDailyHabit, getSquad, saveDailyHabit } from '../api.js'
 import { appLayout } from '../components/appLayout.js'
 import { element } from '../components/dom.js'
 import { icon } from '../components/icons.js'
+import { hueco } from '../components/panel/panelCargando.js'
 import { squadNavigation } from '../components/panel/navigation.js'
 import mascotUrl from '../assets/mascota.webp'
 
@@ -48,13 +49,20 @@ export function habitoDiarioScreen({ navigate, api = { getSquad, getDailyHabit, 
   const validSquadId = Boolean(squadId && /^[1-9]\d*$/.test(squadId))
   const squadName = element('span', '', 'Mi hábito diario')
   const body = element('div', 'habit-detail mt-4 px-4 lg:mt-6 lg:px-0')
-  const form = element('form', 'space-y-4')
+  const form = element('form', 'grid gap-4')
   form.noValidate = true
-  const intro = element('section', 'flex min-w-0 items-center gap-4 rounded-[1.75rem] bg-gradient-to-br from-[#6a45f0] to-[#4c28cc] p-5 text-white shadow-sm')
-  const mascot = element('img', 'h-24 w-20 shrink-0 object-contain')
+  const intro = element('aside', 'relative min-w-0 overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-[#6a45f0] to-[#4c28cc] p-5 text-white shadow-sm lg:p-6')
+  const mascot = element('img', 'absolute right-3 -bottom-4 h-32 w-28 object-contain lg:right-8')
   mascot.src = mascotUrl
   mascot.alt = ''
-  intro.append(mascot, element('div', '', element('h2', 'text-base font-black', 'Uno solo, y que sea tuyo.'), element('p', 'mt-1 text-sm font-bold', 'Si un día no lo cumples, la racha del escuadrón vuelve a cero.')))
+  const preview = element('p', 'mt-1 pr-28 text-2xl leading-tight font-black break-words lg:text-3xl', 'Elige tu hábito')
+  const previewHueco = hueco('mt-2 h-8 w-56 max-w-full bg-white/25', 'rounded-lg')
+  previewHueco.setAttribute('aria-hidden', 'true')
+  intro.append(mascot, element('p', 'text-xs font-extrabold tracking-wide text-white/75 uppercase', 'Cada día'), preview, previewHueco,
+    element('ul', 'mt-4 flex flex-col gap-2 pr-28 text-sm font-bold text-white/90 lg:flex-row lg:gap-6',
+      element('li', 'flex items-center gap-2', icon('camera', 'h-4 w-4 shrink-0'), 'Una foto antes de las 23:59'),
+      element('li', 'flex items-center gap-2', icon('users', 'h-4 w-4 shrink-0'), 'Tu escuadrón la vota'),
+      element('li', 'flex items-center gap-2', icon('flame', 'h-4 w-4 shrink-0'), 'Si fallas, la racha del escuadrón vuelve a cero')))
   const customLabel = element('label', 'block text-sm font-extrabold text-[#6e6e73]', '¿Qué harás cada día?')
   const custom = element('input', 'mt-2 h-12 w-full min-w-0 rounded-xl border-2 border-transparent bg-[#f2f2f7] px-3 font-semibold text-[#1d1d1f] outline-none focus:border-accent aria-invalid:border-red-600 disabled:opacity-60')
   custom.id = 'habito-texto'
@@ -66,10 +74,14 @@ export function habitoDiarioScreen({ navigate, api = { getSquad, getDailyHabit, 
   const counter = element('p', 'mt-2 text-right text-xs font-bold text-[#6e6e73]', '0/60')
   counter.id = 'habito-contador'
   custom.setAttribute('aria-describedby', counter.id)
-  const customArea = element('div', 'min-w-0 rounded-[1.75rem] bg-white p-5 shadow-sm', customLabel, custom, counter)
-  const choices = element('fieldset', 'min-w-0')
-  choices.append(element('legend', 'mb-2 text-sm font-bold text-[#6e6e73]', 'Ideas para empezar'))
-  const suggestions = element('div', 'grid grid-cols-2 gap-3 lg:grid-cols-3')
+  const customArea = element('div', 'min-w-0', customLabel, custom, counter)
+  // Esqueleto mientras llega el hábito guardado, para que el campo no salte.
+  const esqueleto = element('div', 'grid gap-3', hueco('h-3.5 w-36'), hueco('h-12 w-full', 'rounded-xl'), hueco('mt-2 h-3 w-28'),
+    element('div', 'grid grid-cols-2 gap-2 lg:grid-cols-3', ...Array.from({ length: 6 }, () => hueco('h-11 w-full'))), hueco('mt-3 h-[3.25rem] w-full'))
+  esqueleto.setAttribute('aria-hidden', 'true')
+  const choices = element('fieldset', 'mt-1 min-w-0')
+  choices.append(element('legend', 'mb-2 text-xs font-bold text-[#6e6e73]', 'Ideas para empezar'))
+  const suggestions = element('div', 'flex flex-wrap gap-2 lg:grid lg:grid-cols-3')
   const radios = SUGGESTIONS.map(([value, glyph, color]) => {
     const radio = element('input', 'sr-only peer')
     radio.type = 'radio'
@@ -78,9 +90,9 @@ export function habitoDiarioScreen({ navigate, api = { getSquad, getDailyHabit, 
     radio.setAttribute('aria-label', value)
     const check = element('span', 'hidden text-accent peer-checked:block', '✓')
     check.setAttribute('aria-hidden', 'true')
-    const choice = element('label', 'flex min-h-16 min-w-0 cursor-pointer items-center gap-2 rounded-[1.25rem] border-[3px] border-transparent bg-white p-2.5 shadow-sm has-checked:border-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent', radio,
-      element('span', `grid h-9 w-9 shrink-0 place-items-center rounded-xl ${color}`, icon(glyph)),
-      element('span', 'min-w-0 flex-1 text-xs font-extrabold text-[#1d1d1f]', value), check)
+    const choice = element('label', 'inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border-2 border-transparent bg-[#f2f2f7] py-1.5 pr-3.5 pl-1.5 text-sm font-extrabold text-[#1d1d1f] has-checked:border-accent has-checked:bg-accent-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent', radio,
+      element('span', `grid h-8 w-8 shrink-0 place-items-center rounded-full ${color}`, icon(glyph, 'h-4 w-4 shrink-0')),
+      value, check)
     suggestions.append(choice)
     return radio
   })
@@ -94,7 +106,7 @@ export function habitoDiarioScreen({ navigate, api = { getSquad, getDailyHabit, 
   const retry = element('button', 'min-h-11 font-bold text-accent underline', 'Reintentar')
   retry.type = 'button'
   retry.hidden = true
-  const save = element('button', 'flex min-h-[3.25rem] w-full items-center justify-center rounded-full bg-accent px-6 text-[1.0625rem] font-extrabold text-white disabled:opacity-50', 'Guardar hábito')
+  const save = element('button', 'mt-5 flex min-h-[3.25rem] w-full items-center justify-center rounded-full bg-accent px-6 text-[1.0625rem] font-extrabold text-white disabled:opacity-50', 'Guardar hábito')
   save.type = 'submit'
   const back = element('a', 'glass grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink')
   back.href = '/escuadrones'
@@ -106,11 +118,7 @@ export function habitoDiarioScreen({ navigate, api = { getSquad, getDailyHabit, 
   chooseSquad.dataset.link = ''
   chooseSquad.hidden = true
   const notices = element('div', 'mb-4 space-y-2', status, error, retry, chooseSquad)
-  const proof = element('section', 'flex items-start justify-between gap-3 rounded-[1.75rem] bg-white p-5 shadow-sm',
-    element('div', '', element('h2', 'text-sm font-bold text-[#6e6e73]', 'Cómo lo demuestras'), element('p', 'mt-1 font-extrabold text-[#1d1d1f]', 'Con una foto antes de las 23:59.'), element('p', 'text-xs font-semibold text-[#6e6e73]', 'Tu escuadrón la vota y cuenta para la racha.')),
-    element('span', 'grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#e6f3ff] text-[#0878c9]', icon('camera')))
-  form.append(element('div', 'grid gap-4 lg:grid-cols-2', intro, customArea), choices,
-    element('div', 'grid items-end gap-4 lg:grid-cols-2', proof, save))
+  form.append(intro, element('section', 'min-w-0 rounded-[1.75rem] bg-white p-5 shadow-sm lg:p-6', esqueleto, customArea, choices, save))
   body.append(notices, form)
 
   let loading = true
@@ -123,6 +131,12 @@ export function habitoDiarioScreen({ navigate, api = { getSquad, getDailyHabit, 
     choices.disabled = saving
     custom.disabled = saving
     counter.textContent = `${custom.value.length}/${HABIT_MAX_LENGTH}`
+    preview.textContent = custom.value.trim() || 'Elige tu hábito'
+    const cargando = loading && !edited
+    esqueleto.hidden = !cargando
+    customArea.hidden = choices.hidden = save.hidden = cargando
+    preview.hidden = cargando
+    previewHueco.hidden = !cargando
     save.disabled = loading || saving || !ready
     save.textContent = saving ? 'Guardando…' : 'Guardar hábito'
     form.setAttribute('aria-busy', String(loading || saving))

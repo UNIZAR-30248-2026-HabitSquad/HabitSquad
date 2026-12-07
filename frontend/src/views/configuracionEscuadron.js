@@ -10,6 +10,7 @@ import { settingsTabs } from '../components/configuracion/tabs.js'
 import { squadNavigation } from '../components/panel/navigation.js'
 import { ApiError, getProfile } from '../api.js'
 import { squadSettingsApi } from '../configuracion-api.js'
+import { esqueletoTarjeta } from '../components/panel/panelCargando.js'
 
 const text = (value, className = '') => element('p', className, value)
 
@@ -315,7 +316,7 @@ export function configuracionEscuadronScreen({ api = squadSettingsApi, id, panel
     busy = true
     error.textContent = ''
     status.textContent = 'Cargando configuración…'
-    panel.replaceChildren()
+    panel.replaceChildren(esqueletoTarjeta(4))
     content.setAttribute('aria-busy', 'true')
     try {
       saved = await api.get(id)

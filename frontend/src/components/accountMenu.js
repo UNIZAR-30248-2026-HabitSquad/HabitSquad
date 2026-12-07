@@ -17,7 +17,7 @@ function link(href, iconName, text) {
   return node
 }
 
-export function accountMenu({ nombre, fotoUrl, onLogout, loadProfile, enPerfil = false }) {
+export function accountMenu({ nombre, fotoUrl, onLogout, loadProfile, enPerfil = false, enEscuadron = false }) {
   const root = document.createElement('div')
   root.className = 'relative'
 
@@ -96,6 +96,8 @@ export function accountMenu({ nombre, fotoUrl, onLogout, loadProfile, enPerfil =
   panel.append(
     heading,
     perfil,
+    // Dentro de un escuadrón no hay otra forma rápida de volver a la lista o de explorar.
+    ...(enEscuadron ? [link('/escuadrones', 'users', 'Mis escuadrones'), link('/escuadrones/buscar', 'search', 'Explorar escuadrones')] : []),
     separator,
     logoutButton,
   )
