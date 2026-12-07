@@ -28,7 +28,9 @@ async function montar(overrides = {}, opciones = {}) {
 
 const input = (root, value) => [...root.querySelectorAll('input')].find((control) => control.value === value)
 const elegir = (root, value) => input(root, value).click()
-const enviar = (root) => [...root.querySelectorAll('button')].find((control) => /Dar toque|Enviando/.test(control.textContent))
+const enviar = (root) => root.querySelector('.touch-send')
+const fallo = (root) => root.querySelector('.touch-bar [role="alert"]')
+const resultado = (root) => root.querySelector('.touch-bar [role="status"]')
 
 afterEach(() => { document.body.replaceChildren(); sessionStorage.clear() })
 
@@ -38,11 +40,75 @@ describe('toquesPanel', () => {
     expect(input(root, '1')).toBeUndefined()
     expect(input(root, '3').disabled).toBe(true)
     expect(enviar(root).disabled).toBe(true)
+    expect(enviar(root).textContent).toBe('Elige a quién')
     elegir(root, '2')
     elegir(root, 'prueba')
+    expect(enviar(root).textContent).toBe('Dar toque a Álex')
     expect(root.querySelector('.touch-notification').textContent).toContain('Para Álex')
     expect(root.querySelector('.touch-notification').textContent).toContain(MENSAJES_TOQUE[2].texto)
     expect(enviar(root).disabled).toBe(false)
+  })
+
+  it('pone primero a quien puede recibir un toque y muestra el estado de cada uno', async () => {
+    const { root } = await montar({ getSquad: vi.fn().mockResolvedValue({ miembros: [
+      miembros[2], miembros[0], { ...miembros[1], prueba_hoy: { estado: 'pendiente' } },
+    ] }) })
+    expect([...root.querySelectorAll('.touch-member')].map((fila) => fila.textContent)).toEqual(['ÁÁlexPor validar', 'MMartaCumplido'])
+    elegir(root, '2')
+    enviar(root).click()
+    await vi.waitFor(() => expect(root.querySelector('.touch-bar [role="status"]').textContent).toBe('¡Toque enviado a Álex!'))
+    expect([...root.querySelectorAll('.touch-member')].map((fila) => fila.textContent)).toEqual(['MMartaCumplido', 'ÁÁlexToque enviado'])
+    expect(enviar(root).textContent).toBe('Dar toque')
+  })
+
+  it('la insignia dice por qué no se puede dar un toque', async () => {
+    const { root } = await montar({ getSquad: vi.fn().mockResolvedValue({ miembros: [
+      miembros[1],
+      { usuario_id: 4, nickname: 'Eva', habito: null },
+      { usuario_id: 5, nickname: 'Leo', habito: { opcion: 'leer' }, prueba_hoy: { estado: 'no_cumplido' } },
+    ] }) })
+    expect([...root.querySelectorAll('.touch-badge')].map((insignia) => insignia.textContent)).toEqual(['Sin prueba', 'Sin hábito', 'Día cerrado'])
+    expect([...root.querySelectorAll('.touch-member')].map((fila) => fila.dataset.libre)).toEqual(['true', 'false', 'false'])
+  })
+
+  it('borra el resultado y el error de la barra al elegir a otra persona, cambiar el mensaje o cambiar de escuadrón', async () => {
+    const companeros = [miembros[0], miembros[1], { usuario_id: 5, nickname: 'Leo', habito: { opcion: 'leer' } }]
+    const { root } = await montar({
+      getSquad: vi.fn().mockResolvedValue({ miembros: companeros }),
+      sendTouch: vi.fn().mockRejectedValueOnce(new Error()).mockResolvedValue(undefined),
+    })
+    elegir(root, '2')
+    enviar(root).click()
+    await vi.waitFor(() => expect(fallo(root).textContent).toContain('Conservamos tu selección'))
+    elegir(root, 'equipo')
+    expect(fallo(root).textContent).toBe('')
+    enviar(root).click()
+    await vi.waitFor(() => expect(resultado(root).textContent).toBe('¡Toque enviado a Álex!'))
+    elegir(root, '5')
+    expect(resultado(root).textContent).toBe('')
+    enviar(root).click()
+    await vi.waitFor(() => expect(resultado(root).textContent).toBe('¡Toque enviado a Leo!'))
+    root.querySelector('select').value = '8'
+    root.querySelector('select').dispatchEvent(new Event('change'))
+    expect(resultado(root).textContent).toBe('')
+  })
+
+  it('elegir «Otro» con el teclado no saca el foco de los mensajes', async () => {
+    const { root } = await montar()
+    input(root, 'personalizado').focus()
+    elegir(root, 'personalizado')
+    expect(document.activeElement).toBe(input(root, 'personalizado'))
+  })
+
+  it('con un escuadrón fijo no enseña el selector y carga ese escuadrón', async () => {
+    const { root, api } = await montar({}, { escuadron: '8' })
+    expect(root.querySelector('select').closest('div').hidden).toBe(true)
+    expect(api.getSquad).toHaveBeenCalledExactlyOnceWith('8')
+  })
+
+  it('si el escuadrón fijo no es del usuario, deja elegir otro', async () => {
+    const { root } = await montar({}, { escuadron: '99' })
+    expect(root.querySelector('select').closest('div').hidden).toBe(false)
   })
 
   it('envía la selección una sola vez y bloquea los controles hasta recibir respuesta', async () => {
@@ -53,6 +119,7 @@ describe('toquesPanel', () => {
     enviar(root).click()
     enviar(root).click()
     await vi.waitFor(() => expect(api.sendTouch).toHaveBeenCalledExactlyOnceWith({ squadId: '7', userId: 2, messageId: 'equipo', text: MENSAJES_TOQUE[1].texto }))
+    expect(enviar(root).textContent).toBe('Enviando…')
     expect(root.querySelector('select').disabled).toBe(true)
     expect(root.querySelector('.touch-messages').disabled).toBe(true)
     expect(root.querySelector('textarea').disabled).toBe(true)
@@ -100,7 +167,7 @@ describe('toquesPanel', () => {
     editor.value = 'Hoy puedes con ello.'
     editor.dispatchEvent(new Event('input', { bubbles: true }))
     enviar(root).click()
-    await vi.waitFor(() => expect(root.querySelector('[role="alert"]').textContent).toContain('Conservamos tu selección'))
+    await vi.waitFor(() => expect(fallo(root).textContent).toContain('Conservamos tu selección'))
     expect(editor.value).toBe('Hoy puedes con ello.')
     expect(editor.disabled).toBe(false)
     expect(enviar(root).disabled).toBe(false)
@@ -111,7 +178,7 @@ describe('toquesPanel', () => {
     elegir(root, '2')
     elegir(root, 'prueba')
     enviar(root).click()
-    await vi.waitFor(() => expect(root.querySelector('[role="alert"]').textContent).toContain('Conservamos tu selección'))
+    await vi.waitFor(() => expect(fallo(root).textContent).toContain('Conservamos tu selección'))
     expect(input(root, '2').checked).toBe(true)
     expect(input(root, 'prueba').checked).toBe(true)
     expect(enviar(root).disabled).toBe(false)
@@ -132,7 +199,8 @@ describe('toquesPanel', () => {
     expect(input(root, '2')).toBeUndefined()
     expect(enviar(root).disabled).toBe(true)
     elegir(root, '9')
-    expect(root.querySelector('.touch-preview').textContent).toContain('Lectores')
+    expect(root.querySelector('.touch-preview').textContent).toContain('Para Sofía')
+    expect(enviar(root).textContent).toBe('Dar toque a Sofía')
   })
 
   it('explica la disponibilidad sin fingir envíos cuando falta la API', async () => {
@@ -160,19 +228,22 @@ describe('toquesPanel', () => {
   it('permite recuperar una carga fallida de compañeros', async () => {
     const { root, api } = await montar({ getSquad: vi.fn().mockRejectedValueOnce(new Error()).mockResolvedValue({ miembros }) })
     await vi.waitFor(() => expect(root.querySelector('[role="alert"]').textContent).toContain('No se han podido cargar los compañeros'))
+    expect(fallo(root).textContent).toBe('')
     root.querySelector('.touch-retry').click()
     await vi.waitFor(() => expect(input(root, '2')).toBeDefined())
     expect(api.getSquad).toHaveBeenCalledTimes(2)
   })
 
-  it.each(['cumplido', 'no_cumplido'])('oculta Dar toque y no permite seleccionar al compañero con estado %s', async (estado) => {
+  it.each(['cumplido', 'no_cumplido'])('desactiva Dar toque y no permite seleccionar al compañero con estado %s', async (estado) => {
     const { root, api } = await montar({ getSquad: vi.fn().mockResolvedValue({ miembros: [
       miembros[0], { ...miembros[1], prueba_hoy: { estado } },
     ] }) })
     expect(input(root, '2').disabled).toBe(true)
     elegir(root, '2')
     expect(input(root, '2').checked).toBe(false)
-    expect(enviar(root).hidden).toBe(true)
+    expect(enviar(root).disabled).toBe(true)
+    expect(enviar(root).textContent).toBe('Dar toque')
+    expect(root.textContent).toContain('No disponibles hoy')
     enviar(root).click()
     expect(api.sendTouch).not.toHaveBeenCalled()
     if (estado === 'cumplido') expect(root.textContent).toContain('¡Todo el equipo ha cumplido!')
@@ -183,27 +254,26 @@ describe('toquesPanel', () => {
       { ...miembros[1], prueba_hoy: { estado: 'pendiente' } },
       { usuario_id: 4, nickname: 'Sin hábito', habito: null },
     ] }) })
-    expect(enviar(root).hidden).toBe(true)
+    expect(enviar(root).disabled).toBe(true)
     expect(input(root, '4').disabled).toBe(true)
     elegir(root, '2')
-    expect(enviar(root).hidden).toBe(false)
     expect(enviar(root).disabled).toBe(false)
     enviar(root).click()
     await vi.waitFor(() => expect(api.sendTouch).toHaveBeenCalledOnce())
   })
 
-  it('vuelve a comprobar el estado antes de enviar y oculta el botón si acaba de cumplir', async () => {
+  it('vuelve a comprobar el estado antes de enviar y desactiva el botón si acaba de cumplir', async () => {
     const { root, api } = await montar({ getSquad: vi.fn()
       .mockResolvedValueOnce({ miembros })
       .mockResolvedValue({ miembros: [{ ...miembros[1], prueba_hoy: { estado: 'cumplido' } }] }) })
     elegir(root, '2')
     enviar(root).click()
     await vi.waitFor(() => expect(root.textContent).toContain('Este compañero ya no tiene una tarea pendiente hoy.'))
-    expect(enviar(root).hidden).toBe(true)
+    expect(enviar(root).disabled).toBe(true)
     expect(api.sendTouch).not.toHaveBeenCalled()
   })
 
-  it('oculta Dar toque si el destinatario cumple en directo, conserva el borrador y cierra la conexión al salir', async () => {
+  it('desactiva Dar toque si el destinatario cumple en directo, conserva el borrador y cierra la conexión al salir', async () => {
     const cerrar = vi.fn()
     const conectar = vi.fn(() => ({ cerrar }))
     const { root, api } = await montar({}, { conectar })
@@ -211,10 +281,12 @@ describe('toquesPanel', () => {
     const editor = root.querySelector('textarea')
     editor.value = 'Sigue así, Álex.'
     editor.dispatchEvent(new Event('input', { bubbles: true }))
-    expect(enviar(root).hidden).toBe(false)
+    expect(enviar(root).disabled).toBe(false)
     api.getSquad.mockResolvedValue({ miembros: [{ ...miembros[1], prueba_hoy: { estado: 'cumplido' } }] })
     await conectar.mock.calls[0][1].alActualizar()
-    expect(enviar(root).hidden).toBe(true)
+    expect(enviar(root).disabled).toBe(true)
+    expect(enviar(root).textContent).toBe('Dar toque')
+    expect(resultado(root).textContent).toBe('Este compañero ya no tiene una tarea pendiente hoy.')
     expect(input(root, '2').disabled).toBe(true)
     expect(editor.value).toBe('Sigue así, Álex.')
     expect(api.sendTouch).not.toHaveBeenCalled()
@@ -271,8 +343,9 @@ describe('toquesPanel', () => {
     const { root, api } = await montar({ sendTouch: vi.fn().mockRejectedValue(new ApiError(409, { detail: 'El destinatario ya ha recibido un toque hoy.' })) })
     elegir(root, '2')
     enviar(root).click()
-    await vi.waitFor(() => expect(root.querySelector('[role="alert"]').textContent).toBe('El destinatario ya ha recibido un toque hoy.'))
-    expect(enviar(root).hidden).toBe(true)
+    await vi.waitFor(() => expect(fallo(root).textContent).toBe('El destinatario ya ha recibido un toque hoy.'))
+    expect(enviar(root).disabled).toBe(true)
+    expect(root.textContent).toContain('Ya tiene toque hoy')
     root.querySelector('select').value = '8'
     root.querySelector('select').dispatchEvent(new Event('change'))
     await vi.waitFor(() => expect(input(root, '2')).toBeDefined())
@@ -288,18 +361,18 @@ describe('toquesPanel', () => {
     const { root } = await montar({ sendTouch: vi.fn().mockRejectedValue(new ApiError(codigo, datos)) })
     elegir(root, '2')
     enviar(root).click()
-    await vi.waitFor(() => expect(root.querySelector('[role="alert"]').textContent)
+    await vi.waitFor(() => expect(fallo(root).textContent)
       .toBe(datos?.detail ?? datos?.mensaje?.[0] ?? 'Tu sesión ha caducado. Vuelve a iniciar sesión.'))
     expect(root.querySelector('textarea').value).toBe(MENSAJES_TOQUE[0].texto)
     expect(enviar(root).disabled).toBe(false)
   })
 
-  it.each([403, 404])('oculta la acción si pierde el acceso al escuadrón (%s)', async (codigo) => {
+  it.each([403, 404])('desactiva la acción si pierde el acceso al escuadrón (%s)', async (codigo) => {
     const { root } = await montar({ sendTouch: vi.fn().mockRejectedValue(new ApiError(codigo, { detail: 'Escuadrón no disponible.' })) })
     elegir(root, '2')
     enviar(root).click()
-    await vi.waitFor(() => expect(enviar(root).hidden).toBe(true))
-    expect(root.querySelector('[role="alert"]').textContent).toBe('Escuadrón no disponible.')
+    await vi.waitFor(() => expect(fallo(root).textContent).toBe('Escuadrón no disponible.'))
+    expect(enviar(root).disabled).toBe(true)
     expect(root.querySelectorAll('.touch-member')).toHaveLength(0)
   })
 })

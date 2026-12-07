@@ -23,8 +23,6 @@
           { usuario_id: 5, nickname: 'Sofía', habito: { opcion: 'leer' } },
         ] },
       ]
-      let estadoAvisos = 'desactivado'
-      const datos = new Map()
       document.body.append(alertasScreen({
         demo: true,
         api: {
@@ -32,16 +30,6 @@
           listSquads: async () => grupos,
           getSquad: async (id) => grupos.find((grupo) => String(grupo.id) === id),
           sendTouch: async () => { await new Promise((resolve) => setTimeout(resolve, 600)) },
-        },
-        avisos: {
-          consultar: async () => estadoAvisos,
-          activar: async () => { estadoAvisos = 'activado'; return estadoAvisos },
-          desactivar: async () => { estadoAvisos = 'desactivado'; return estadoAvisos },
-        },
-        almacen: {
-          getItem: (clave) => datos.get(clave),
-          setItem: (clave, valor) => datos.set(clave, valor),
-          removeItem: (clave) => datos.delete(clave),
         },
       }))
     </script>
