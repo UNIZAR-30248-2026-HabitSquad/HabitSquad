@@ -494,6 +494,66 @@
     }
   }
 
+  /* Llama de la tarjeta «Racha»: cada nivel trae su imagen coloreada; aquí van el tamaño, el brillo y el halo. */
+  .racha-llama {
+    position: relative;
+    isolation: isolate;
+    --escala: 0.8;
+    --brillo: rgb(255 200 90 / 0.55);
+    --brillo-tam: 8px;
+    --halo: rgb(255 190 80 / 0.4);
+  }
+
+  /* La caja de la imagen no cambia de tamaño: crecer por nivel no mueve la rejilla del panel. */
+  .racha-llama::before,
+  .racha-llama > img {
+    transform-origin: 100% 100%;
+    scale: var(--escala);
+  }
+
+  .racha-llama::before {
+    content: '';
+    position: absolute;
+    inset: -45% -30% -20% -45%;
+    z-index: -1;
+    background: radial-gradient(closest-side, var(--halo), transparent);
+  }
+
+  .racha-llama > img {
+    filter: drop-shadow(0 0 var(--brillo-tam) var(--brillo));
+  }
+
+  .racha-llama[data-nivel='apagada'] {
+    --escala: 0.7;
+    --halo: transparent;
+    opacity: 0.85;
+  }
+
+  .racha-llama[data-nivel='apagada'] > img {
+    filter: grayscale(1) brightness(1.05) contrast(0.9);
+  }
+
+  .racha-llama[data-nivel='azul'] {
+    --escala: 0.87;
+    --brillo: rgb(130 205 255 / 0.8);
+    --brillo-tam: 10px;
+    --halo: rgb(110 200 255 / 0.45);
+  }
+
+  .racha-llama[data-nivel='morada'] {
+    --escala: 0.93;
+    --brillo: rgb(225 150 255 / 0.85);
+    --brillo-tam: 12px;
+    --halo: rgb(225 150 255 / 0.45);
+  }
+
+  .racha-llama[data-nivel='negra'] {
+    --escala: 1;
+    --brillo: rgb(255 196 60 / 0.65);
+    --brillo-tam: 14px;
+    --halo: rgb(242 182 48 / 0.32);
+  }
+
   /* Pasos de la portada. Cada pieza ya está pintada en su estado final y su animación
      solo define el punto de partida; así, sin animaciones, se ve todo tal cual. */
   @media (prefers-reduced-motion: no-preference) {
