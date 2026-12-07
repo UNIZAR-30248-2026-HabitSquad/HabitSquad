@@ -1,0 +1,303 @@
+@layer components {
+/* Editar perfil. Piezas de la app: .settings-card y .settings-icon (configuracion.css), el botón .squad-action
+   y los diálogos .squad-dialog (style.css). Las filas, la foto y el interruptor van al final. */
+
+.editar-perfil { --ep-tenue: color-mix(in srgb, var(--color-ink-muted) 75%, var(--color-ink)); }
+
+/* Escritorio en dos columnas: la tarjeta de perfil a la izquierda, siempre a la vista. */
+/* minmax(0, 1fr): sin él, un texto de una sola línea ensancha la columna más que la pantalla. */
+.ep-rejilla { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; margin-top: 1.5rem; }
+.ep-rejilla .ep-grupos > .ep-seccion:first-child { margin-top: 0; }
+.ep-detalle { max-width: 40rem; }
+@media (width >= 64rem) {
+  .ep-rejilla { grid-template-columns: 20rem minmax(0, 40rem); gap: 2.5rem; align-items: start; margin-top: 2rem; }
+  .ep-lado { position: sticky; top: 6.5rem; }
+}
+
+/* Título de sección y una línea que la explica. */
+.editar-perfil .ep-seccion { margin-top: 2rem; }
+.ep-encabezado { margin-bottom: 0.75rem; padding-inline: 0.25rem; font-size: 1.125rem; line-height: 1.3; font-weight: 900; }
+.ep-descripcion { margin: -0.625rem 0 0.875rem; padding-inline: 0.25rem; font-size: 0.875rem; font-weight: 600; color: var(--ep-tenue); }
+
+/* Filas de Ajustes con el alto, el texto y la línea de .settings-row. */
+.editar-perfil .ep-celda + .ep-celda::before { left: 0; background: var(--color-hairline); }
+.editar-perfil .ep-fila { gap: 0.75rem; min-height: 4.25rem; padding: 0.75rem 1rem; font-size: 1rem; font-weight: 800; }
+.editar-perfil .ep-fila:focus-visible { border-radius: 0; }
+.ep-icono--aviso { color: #c93400; background: #fff1e6; }
+
+/* Tarjeta de perfil: foto grande con cámara, nombre, correo y botón grueso. */
+.ep-perfil { display: flex; flex-direction: column; align-items: center; padding: 1.75rem 1.25rem 1.25rem; text-align: center; }
+.ep-perfil .ep-foto { width: 7rem; height: 7rem; padding: 0; background: none; box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--color-accent-soft), 0 16px 32px -14px rgb(60 30 140 / 0.55); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.ep-perfil .ep-avatar { font-size: 2.75rem; }
+.ep-perfil .ep-foto-camara { right: -0.125rem; bottom: -0.125rem; width: 2.25rem; height: 2.25rem; }
+.ep-perfil .ep-camara { width: 1.125rem; height: 1.125rem; }
+.ep-perfil .ep-nombre { margin-top: 1.125rem; font-size: 1.5rem; }
+.ep-perfil .ep-perfil-correo { font-size: 0.9375rem; font-weight: 600; color: var(--ep-tenue); }
+.ep-perfil > button:last-child { margin-top: 1.25rem; }
+
+/* Notas y mensajes de la lista, debajo de su tarjeta. */
+.editar-perfil .ep-nota, .editar-perfil .ep-nota-error, .editar-perfil .ep-ok { padding: 0.75rem 0.25rem 0; }
+.editar-perfil .ep-nota { font-weight: 600; }
+.ep-ok { font-size: 0.875rem; line-height: 1.4; font-weight: 800; color: var(--ep-verde); }
+
+/* Filas que son una acción (Volver a comprobar, Reintentar). */
+.ep-accion { justify-content: center; color: var(--color-accent); font-weight: 800; }
+.ep-accion:disabled { background: none; color: #8b8894; }
+
+/* Formularios: una tarjeta blanca por pantalla, con el icono grande de su fila arriba. */
+.ep-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; padding: 1.5rem 1.25rem; overflow: visible; }
+.ep-form-cabeza { display: flex; align-items: center; gap: 1rem; }
+.ep-icono-grande { width: 3.5rem; height: 3.5rem; border-radius: 1.125rem; }
+.ep-form-texto { font-size: 0.9375rem; line-height: 1.4; font-weight: 700; color: var(--ep-tenue); }
+.ep-form > .ep-ok, .ep-form > .ep-nota-error { padding: 0; }
+
+/* Campos como los del acceso a la app (fieldClass de forms.js): blancos, borde de 2 px y anillo violeta al enfocar. */
+.ep-campo { display: grid; gap: 0.5rem; }
+.ep-etiqueta { font-size: 0.875rem; font-weight: 800; }
+.ep-caja { position: relative; }
+.ep-caja-icono { position: absolute; inset-block: 0; inset-inline-start: 0; display: grid; place-items: center; width: 3rem; color: var(--ep-tenue); pointer-events: none; }
+.ep-caja:focus-within .ep-caja-icono { color: var(--color-accent); }
+.ep-arroba { font-size: 1.125rem; font-weight: 900; }
+.ep-entrada, .ep-area { width: 100%; min-width: 0; border: 2px solid var(--color-hairline); border-radius: 1rem; background: #fff; font-size: 1rem; font-weight: 700; color: var(--color-ink); outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+.ep-entrada { height: 3rem; padding-inline: 2.75rem 1rem; }
+.ep-caja:has(.ep-mostrar) .ep-entrada { padding-inline-end: 6rem; }
+.ep-area { display: block; min-height: 6.5rem; padding: 0.75rem 1rem 2rem; line-height: 1.45; resize: vertical; }
+.ep-entrada::placeholder, .ep-area::placeholder { font-weight: 600; color: #8b8894; opacity: 1; }
+.ep-entrada:focus, .ep-area:focus { border-color: var(--color-accent-line); box-shadow: 0 0 0 4px rgb(91 50 234 / 0.15); }
+.ep-entrada[aria-invalid='true'], .ep-area[aria-invalid='true'] { border-color: #f87171; }
+.ep-entrada[aria-invalid='true']:focus, .ep-area[aria-invalid='true']:focus { box-shadow: 0 0 0 4px rgb(239 68 68 / 0.15); }
+.ep-entrada:disabled, .ep-area:disabled { opacity: 0.6; }
+.ep-ayuda { font-size: 0.8125rem; line-height: 1.4; font-weight: 700; color: var(--ep-tenue); }
+.ep-ayuda[data-tono='aviso'] { color: #a33d06; font-weight: 800; }
+.ep-error { font-size: 0.875rem; line-height: 1.4; font-weight: 800; color: var(--ep-rojo); }
+
+/* Mostrar u ocultar la contraseña y el contador, dentro de la caja del campo. */
+.ep-mostrar { position: absolute; inset-block: 0.25rem; inset-inline-end: 0.25rem; padding-inline: 0.875rem; border-radius: 0.75rem; font-size: 0.875rem; font-weight: 800; color: var(--color-accent); cursor: pointer; }
+.ep-mostrar:hover { background: var(--color-accent-soft); }
+.ep-mostrar:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.ep-mostrar:disabled { opacity: 0.5; }
+.ep-contador { position: absolute; inset-inline-end: 0.875rem; bottom: 0.5rem; font-size: 0.8125rem; font-weight: 800; color: var(--ep-tenue); font-variant-numeric: tabular-nums; pointer-events: none; }
+.ep-contador[data-pasado] { color: var(--ep-rojo); }
+.ep-pie-campo { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: -0.25rem; }
+
+/* Botón con aspecto de enlace (Usar el predeterminado, Reenviar enlace). */
+.ep-enlace { flex: none; justify-self: start; min-height: 2.75rem; font-size: 0.875rem; font-weight: 800; color: var(--color-accent); cursor: pointer; }
+.ep-enlace:hover { text-decoration: underline; }
+.ep-enlace:disabled { color: #8b8894; text-decoration: none; }
+.ep-enlace:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 0.25rem; }
+
+/* Muestras en una bandeja gris clara, como «Así te llegará» de la app (muestraAviso). */
+.ep-muestra { padding: 0.75rem; border-radius: 1.25rem; background: #f3f1f8; }
+.ep-muestra-titulo { padding: 0 0.25rem 0.5rem; font-size: 0.8125rem; font-weight: 800; color: var(--ep-tenue); }
+.ep-muestra .ep-miembro { border-radius: 1rem; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 20px -12px rgb(60 30 140 / 0.3); }
+
+/* Correo: el actual y el pendiente, con su insignia. */
+.ep-correos { display: grid; gap: 0.5rem; }
+.ep-correo { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: 1rem; background: #f3f1f8; }
+.ep-correo-texto { display: grid; flex: 1; min-width: 0; }
+.ep-correo-etiqueta { font-size: 0.8125rem; font-weight: 800; color: var(--ep-tenue); }
+.ep-correo-valor { font-weight: 800; overflow-wrap: anywhere; }
+.ep-correo .ep-enlace { min-height: 2.25rem; }
+.ep-insignia { flex: none; align-self: flex-start; padding: 0.25rem 0.625rem; border-radius: 9999px; font-size: 0.8125rem; font-weight: 800; }
+.ep-insignia[data-tono='ok'] { background: color-mix(in srgb, var(--color-positive) 12%, white); color: var(--ep-verde); }
+.ep-insignia[data-tono='aviso'] { background: #fff1e6; color: #a33d06; }
+.ep-info { margin: 0; }
+
+/* Contraseña: reglas que se marcan en verde mientras escribes. */
+.ep-reglas { display: grid; gap: 0.5rem; padding: 0.875rem 1rem; border-radius: 1rem; background: #f3f1f8; }
+.ep-regla { display: flex; align-items: center; gap: 0.625rem; font-size: 0.875rem; font-weight: 700; color: var(--ep-tenue); }
+.ep-regla-marca { display: grid; flex: none; place-items: center; width: 1.375rem; height: 1.375rem; border: 2px solid #c9c5d3; border-radius: 9999px; color: transparent; transition: background-color 0.2s, border-color 0.2s; }
+.ep-regla[data-cumple] { color: var(--ep-verde); font-weight: 800; }
+.ep-regla[data-cumple] .ep-regla-marca { border-color: var(--color-positive); background: var(--color-positive); color: #fff; }
+
+/* Hora: dos ruedas verticales (horas y minutos) con la fila del centro sobre una banda blanca,
+   y debajo las horas habituales, todo en la misma bandeja. */
+.ep-hora { display: grid; justify-items: center; gap: 0.75rem; padding: 1rem 0.75rem; border-radius: 1.25rem; background: #f3f1f8; }
+.ep-hora-antes { font-size: 0.875rem; font-weight: 800; color: var(--ep-tenue); }
+.ep-ruedas { --fila: 2.75rem; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; width: 100%; max-width: 18rem; }
+.ep-ruedas-banda { position: absolute; inset-inline: 0; top: calc(var(--fila) * 2 - 0.375rem); height: calc(var(--fila) + 0.75rem); border: 2px solid var(--color-accent-line); border-bottom-width: 4px; border-radius: 1.125rem; background: #fff; }
+.ep-ruedas:has(.ep-tambor:focus-visible) .ep-ruedas-banda { border-color: var(--color-accent); box-shadow: 0 0 0 4px rgb(91 50 234 / 0.15); }
+.ep-ruedas-puntos { position: relative; padding-bottom: 0.25rem; font-size: 2.25rem; font-weight: 900; color: var(--color-accent); }
+.ep-tambor { position: relative; height: calc(var(--fila) * 5); padding-block: calc(var(--fila) * 2); overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; outline: none; -webkit-mask-image: linear-gradient(transparent, #000 32%, #000 68%, transparent); mask-image: linear-gradient(transparent, #000 32%, #000 68%, transparent); }
+.ep-tambor::-webkit-scrollbar { display: none; }
+.ep-tambor-item { display: grid; place-items: center; height: var(--fila); scroll-snap-align: center; font-size: 1.5rem; font-weight: 800; color: var(--ep-tenue); font-variant-numeric: tabular-nums; cursor: pointer; user-select: none; }
+.ep-tambor-item[data-elegido] { font-size: 2.25rem; font-weight: 900; color: var(--color-accent); }
+.ep-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; width: 100%; max-width: 24rem; }
+.ep-chip { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding-inline: 0.25rem; border: 2px solid var(--color-hairline); border-bottom-width: 4px; border-radius: 9999px; background: #fff; font-weight: 800; font-variant-numeric: tabular-nums; cursor: pointer; }
+.ep-chip:hover { border-color: var(--color-accent-line); }
+.ep-chip[aria-pressed='true'] { border-color: var(--color-accent); background: var(--color-accent-soft); color: var(--color-accent); }
+.ep-chip:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.ep-chip:disabled { opacity: 0.6; }
+
+/* Texto: el aviso sobre una pantalla de bloqueo con la hora del aviso. */
+.ep-bloqueo { display: grid; gap: 0.125rem; padding: 1.25rem 0.875rem 0.875rem; border-radius: 1.25rem; background: linear-gradient(160deg, #6d4bf0, var(--color-accent-press)); color: #fff; text-align: center; }
+.ep-bloqueo-hora { font-size: 2.75rem; line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; }
+.ep-bloqueo-texto { margin-bottom: 0.75rem; font-size: 0.8125rem; font-weight: 800; opacity: 0.85; }
+.ep-bloqueo > div { text-align: start; color: var(--color-ink); }
+
+/* Guardar cambios: el botón «Unirme» de la app. Gris sin cambios y con la rueda mientras guarda.
+   Va al final de la tarjeta y, si la tarjeta no cabe en la pantalla, se queda pegado abajo. */
+.ep-grande { min-height: 3.25rem; font-size: 1rem; }
+html:has(.ep-barra) { scroll-padding-bottom: 8rem; }
+.ep-barra { display: grid; gap: 0.75rem; position: sticky; bottom: 0; z-index: 5; margin: 0.25rem -1.25rem -1.5rem; padding: 0.75rem 1.25rem max(1.25rem, env(safe-area-inset-bottom)); border-radius: 0 0 1.75rem 1.75rem; background: rgb(255 255 255 / 0.92); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.ep-guardar { display: grid; place-items: center; width: 100%; }
+.ep-guardar > * { grid-area: 1 / 1; }
+.ep-guardar[data-guardando] { background: var(--color-accent); color: #fff; box-shadow: 0 4px 0 var(--color-accent-press); cursor: progress; }
+.ep-guardar[data-guardando] .ep-guardar-texto { visibility: hidden; }
+.ep-guardar:not([data-guardando]) .ep-rueda { visibility: hidden; }
+
+/* En el móvil, los detalles solo enseñan el formulario. */
+@media (width < 64rem) {
+  .ep-lado--detalle { display: none; }
+}
+@media (width >= 48rem) {
+  .editar-perfil .ep-fila { padding-inline: 1.25rem; }
+  .ep-form { padding: 1.75rem; }
+  .ep-barra { margin-inline: -1.75rem; margin-bottom: -1.75rem; padding-inline: 1.75rem; padding-bottom: 1.75rem; }
+}
+
+/* Hojas con el estilo de los diálogos de la app: icono, título grueso a la izquierda y botones gruesos. */
+.ep-hoja { max-width: 28rem; }
+.ep-hoja-cabeza { display: grid; justify-items: start; gap: 0.375rem; margin-bottom: 1.25rem; }
+.ep-hoja-cabeza > .settings-icon { margin-bottom: 0.625rem; }
+.ep-hoja-titulo { font-size: 1.375rem; line-height: 1.2; font-weight: 900; }
+.ep-hoja-texto { font-size: 0.9375rem; line-height: 1.45; font-weight: 600; color: var(--ep-tenue); }
+.ep-hoja .squad-action { width: 100%; }
+.ep-hoja-muestra { margin-bottom: 1.5rem; }
+.ep-peligro { color: var(--ep-rojo); }
+.ep-elecciones { display: grid; gap: 0.625rem; margin-bottom: 0.75rem; }
+.ep-eleccion { display: flex; align-items: center; gap: 0.875rem; width: 100%; min-height: 4rem; padding: 0.625rem 1rem; border: 2px solid var(--color-hairline); border-bottom-width: 4px; border-radius: 1.25rem; background: #fff; font-size: 1rem; font-weight: 800; text-align: start; cursor: pointer; }
+.ep-eleccion:hover { border-color: var(--color-accent-line); background: #faf8ff; }
+.ep-eleccion:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.ep-vista-caja { display: grid; place-items: center; margin-bottom: 1.5rem; }
+.ep-vista { width: 7.5rem; height: 7.5rem; border-radius: 9999px; background: var(--color-accent); color: #fff; font-size: 2.75rem; font-weight: 900; box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--color-accent-soft), 0 12px 32px -14px rgb(60 30 140 / 0.5); }
+
+/* Esqueleto de carga con las mismas medidas que la lista. */
+.ep-hueco-foto { width: 7rem; height: 7rem; }
+.ep-hueco-nombre { width: 9rem; height: 1.5rem; margin-top: 1.125rem; }
+.ep-hueco-correo { width: 12rem; height: 1rem; margin-top: 0.5rem; }
+.ep-hueco-boton { width: 100%; height: 3rem; margin-top: 1.25rem; }
+.ep-hueco-encabezado { width: 7rem; height: 1.125rem; margin: 0 0 0.75rem 0.25rem; }
+.ep-hueco-icono { width: 2.75rem; height: 2.75rem; flex: none; }
+.ep-hueco-texto { width: 9rem; height: 0.875rem; }
+
+/* Filas, foto, interruptor y colores comunes de la pantalla. */
+.editar-perfil {
+  --ep-tenue-fila: #57555e;
+  --ep-pie: #2e2c34;
+  --ep-linea: rgb(60 50 100 / 0.14);
+  --ep-rojo: #a01d14;
+  --ep-verde: #17692d;
+}
+.ep-rueda {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 9999px;
+  background: conic-gradient(from 90deg, rgb(255 255 255 / 0), currentColor);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+}
+.ep-foto {
+  position: relative;
+  display: grid;
+  width: 5.5rem;
+  height: 5.5rem;
+  padding: 0.25rem;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.6);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.95), 0 12px 32px -14px rgb(60 30 140 / 0.5);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  backdrop-filter: blur(28px) saturate(170%);
+}
+.ep-foto > * { grid-area: 1 / 1; }
+.ep-avatar { width: 100%; height: 100%; border-radius: 9999px; background: var(--color-accent); color: #fff; font-size: 2.25rem; font-weight: 900; }
+.ep-foto-camara {
+  position: absolute;
+  right: -0.125rem;
+  bottom: -0.125rem;
+  display: grid;
+  place-items: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  border-radius: 9999px;
+  background: #fff;
+  color: var(--color-accent);
+  box-shadow: 0 2px 8px rgb(60 30 140 / 0.28);
+}
+.ep-camara { width: 1rem; height: 1rem; }
+.ep-foto .ep-rueda { place-self: center; color: #fff; }
+.ep-foto:not([aria-busy='true']) .ep-rueda { display: none; }
+.ep-foto[aria-busy='true'] .ep-avatar { filter: brightness(0.7); }
+.ep-foto:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+.ep-nombre { margin-top: 0.875rem; font-size: 1.625rem; line-height: 1.2; font-weight: 900; overflow-wrap: anywhere; }
+.ep-perfil-correo { margin-top: 0.125rem; font-size: 1rem; font-weight: 700; color: var(--ep-pie); overflow-wrap: anywhere; }
+.ep-estado { margin-top: 0.625rem; font-size: 0.875rem; font-weight: 800; }
+.ep-estado[data-tono='ok'] { color: var(--ep-verde); }
+.ep-estado[data-tono='error'] { color: var(--ep-rojo); }
+.ep-seccion { margin-top: 2rem; }
+.ep-celda { position: relative; }
+.ep-celda + .ep-celda::before { content: ''; position: absolute; top: 0; right: 0; left: 3.75rem; height: 1px; background: var(--ep-linea); }
+.ep-nota { display: flex; justify-content: space-between; gap: 1rem; padding: 0.5rem 1rem 0; font-size: 0.8125rem; line-height: 1.4; font-weight: 700; color: var(--ep-pie); }
+.ep-nota-error { padding: 0.5rem 1rem 0; font-size: 0.875rem; line-height: 1.4; font-weight: 800; color: var(--ep-rojo); }
+.ep-fila {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.5rem 1rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-align: start;
+  cursor: pointer;
+}
+.ep-fila:hover { background: rgb(91 50 234 / 0.05); }
+.ep-fila:active { background: rgb(91 50 234 / 0.09); }
+.ep-fila:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-accent); border-radius: 1.25rem; }
+.ep-fila-etiqueta { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ep-valor { flex: 1 1 0; min-width: 0; overflow: hidden; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; text-align: end; color: var(--ep-tenue-fila); }
+.ep-valor[data-aviso] { color: #a33d06; font-weight: 800; }
+.ep-chevron { width: 1rem; height: 1rem; flex: none; margin-inline-start: -0.5rem; color: #8a8792; }
+.ep-guardado { display: inline-flex; flex: none; align-items: center; gap: 0.25rem; font-size: 0.875rem; font-weight: 800; color: var(--ep-verde); }
+.ep-guardado-icono { width: 0.875rem; height: 0.875rem; flex: none; }
+/* Interruptor: 51 × 31 a la vista, 44 px de alto al tocar. El borde gris apagado da 3:1 sobre el fondo. */
+.ep-interruptor { position: relative; flex: none; width: 3.1875rem; height: 2.75rem; margin-block: -0.25rem; margin-inline-start: auto; cursor: pointer; }
+.ep-interruptor::before { content: ''; position: absolute; inset: 0.40625rem 0; border-radius: 9999px; background: #ebe9f0; box-shadow: inset 0 0 0 1.5px #7c7986; }
+.ep-interruptor::after {
+  content: '';
+  position: absolute;
+  top: 0.53125rem;
+  left: 0.125rem;
+  width: 1.6875rem;
+  height: 1.6875rem;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.15), 0 1px 1px rgb(0 0 0 / 0.16);
+}
+.ep-interruptor[aria-checked='true']::before { background: var(--color-accent); box-shadow: none; }
+.ep-interruptor[aria-checked='true']::after { translate: 1.25rem 0; }
+.ep-interruptor:focus-visible { outline: none; }
+.ep-interruptor:focus-visible::before { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+@media (width >= 48rem) {
+  .ep-foto { width: 6rem; height: 6rem; }
+  .ep-nombre { font-size: 1.75rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ep-interruptor::before { transition: background-color 0.2s, box-shadow 0.2s; }
+  .ep-interruptor::after { transition: translate 0.25s cubic-bezier(0.3, 1.3, 0.5, 1); }
+  .ep-rueda { animation: ep-girar 0.8s linear infinite; }
+  .ep-guardado:not([hidden]) { animation: ep-guardado 2.6s ease both; }
+}
+.ep-miembro { display: flex; align-items: center; gap: 0.875rem; min-height: 4rem; padding: 0.625rem 1rem; }
+.ep-miembro-foto { width: 2.75rem; height: 2.75rem; border-radius: 9999px; background: var(--color-accent); color: #fff; font-size: 1.125rem; font-weight: 900; }
+.ep-miembro-texto { display: grid; flex: 1; min-width: 0; font-size: 1.0625rem; font-weight: 800; }
+.ep-miembro-linea { overflow: hidden; font-size: 0.875rem; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; color: var(--ep-tenue-fila); }
+.ep-valores { display: flex; flex: 1 1 0; flex-direction: column; align-items: flex-end; min-width: 0; line-height: 1.25; }
+.ep-valores > .ep-valor { flex: none; max-width: 100%; }
+.ep-valores > .ep-guardado { font-size: 0.8125rem; }
+@media (prefers-reduced-transparency: reduce) {
+  .ep-foto { background: #fbf9ff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@keyframes ep-girar { to { rotate: 1turn; } }
+@keyframes ep-guardado { 0% { opacity: 0; } 10%, 80% { opacity: 1; } 100% { opacity: 0; } }
+}

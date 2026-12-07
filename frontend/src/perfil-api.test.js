@@ -12,18 +12,26 @@ afterEach(() => { document.body.replaceChildren(); vi.unstubAllGlobals(); localS
 
 describe('contrato de perfil', () => {
   it('la pantalla real carga el perfil y guarda mediante el cliente API por defecto', async () => {
-    const profile = { id: 1, nickname: 'Ana', email: 'ana@example.com', foto_url: null, email_pendiente: null, hora_aviso: '20:00' }
-    fetch.mockResolvedValueOnce(response(200, profile)).mockResolvedValueOnce(response(200, { ...profile, nickname: 'NuevaAna' }))
-    const root = editarPerfilScreen()
+    const profile = { id: 1, nickname: 'Ana', email: 'ana@example.com', foto_url: null, email_pendiente: null, hora_aviso: '20:00', mensaje_aviso: null }
+    fetch.mockImplementation(async (path, options = {}) => {
+      if (path === '/api/perfil/') return response(200, options.method === 'PATCH' ? { ...profile, ...JSON.parse(options.body) } : profile)
+      return response(200, [])
+    })
+    window.scrollTo = vi.fn()
+    window.history.replaceState(null, '', '/perfil/editar?seccion=nombre')
+    const root = editarPerfilScreen({ avisos: { consultar: async () => 'no-soportado' } })
     document.body.replaceChildren(root)
     await vi.waitFor(() => expect(root.querySelector('[name="nickname"]')?.value).toBe('Ana'))
     const input = root.querySelector('[name="nickname"]')
     input.value = ' NuevaAna '
+    input.dispatchEvent(new Event('input', { bubbles: true }))
     input.closest('form').dispatchEvent(new Event('submit', { cancelable: true }))
     await vi.waitFor(() => expect(root.textContent).toContain('Nombre de usuario actualizado.'))
-    expect(fetch.mock.calls.map(([path]) => path)).toEqual(['/api/perfil/', '/api/perfil/'])
-    expect(fetch.mock.calls[1][1].method).toBe('PATCH')
-    expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ nickname: 'NuevaAna' })
+    const perfil = fetch.mock.calls.filter(([path]) => path === '/api/perfil/')
+    expect(perfil).toHaveLength(2)
+    expect(perfil[1][1].method).toBe('PATCH')
+    expect(JSON.parse(perfil[1][1].body)).toEqual({ nickname: 'NuevaAna' })
+    window.history.replaceState(null, '', '/')
   })
   it('consulta con JWT y propaga la respuesta', async () => {
     expect(await getProfile()).toEqual({ nickname: 'Ana' })

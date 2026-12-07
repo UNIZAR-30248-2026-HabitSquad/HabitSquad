@@ -7,6 +7,7 @@ const OUTLINE_PATHS = {
   settings: ['M4 7h16M4 17h16', 'M8 4v6M16 14v6'],
   globe: ['M21 12a9 9 0 1 0-18 0 9 9 0 0 0 18 0', 'M3 12h18', 'M12 3c5 5 5 13 0 18-5-5-5-13 0-18'],
   lock: ['M6 10h12v11H6z', 'M8 10V7a4 4 0 0 1 8 0v3'],
+  mail: ['M4 6h16v12H4z', 'm4 7 8 6 8-6'],
   minus: ['M5 12h14'],
   refresh: ['M20 8a8 8 0 1 0 0 8', 'M20 3v5h-5'],
   trash: ['M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7'],
